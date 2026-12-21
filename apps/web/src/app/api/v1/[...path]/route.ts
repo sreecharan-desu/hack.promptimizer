@@ -81,6 +81,8 @@ function connectPayload(body: {
   };
 }
 
+const MAX_CLASSIFY_CHARS = 100_000;
+
 function promptFromBody(body: { messages?: Array<{ role?: string; content?: unknown }> }) {
   const messages = Array.isArray(body.messages) ? body.messages : [];
   for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -231,9 +233,16 @@ async function handle(request: NextRequest, path: string[]) {
     if (joined === "classify" && request.method === "POST") {
       const body = await request.json();
       const prompt =
-        body.prompt ??
-        (Array.isArray(body.messages) ? body.messages.map((m: { content: string }) => m.content).join("\n") : "");
-      if (!prompt) return NextResponse.json({ detail: "Provide messages or prompt." }, { status: 400 });
+        body?.prompt ??
+        (Array.isArray(body?.messages)
+          ? body.messages.map((m: { content?: unknown }) => (typeof m?.content === "string" ? m.content : "")).join("\n")
+          : "");
+      if (typeof prompt !== "string" || !prompt.trim()) {
+        return NextResponse.json({ detail: "Provide messages or prompt." }, { status: 400 });
+      }
+      if (prompt.length > MAX_CLASSIFY_CHARS) {
+        return NextResponse.json({ detail: "Prompt too long." }, { status: 413 });
+      }
       return NextResponse.json(classifyText(prompt));
     }
 
@@ -409,6 +418,9 @@ async function handle(request: NextRequest, path: string[]) {
 
     return NextResponse.json({ detail: `Unknown route /v1/${joined}` }, { status: 404 });
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ detail: "Request body must be valid JSON." }, { status: 400 });
+    }
     const status = typeof error === "object" && error && "status" in error ? Number(error.status) : 500;
     const message = error instanceof Error ? error.message : "Internal error";
     return NextResponse.json({ detail: message }, { status: status || 500 });

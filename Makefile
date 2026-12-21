@@ -19,7 +19,7 @@ test:
 	npm run test --workspace=@promptimizer/web
 
 lint:
-	cd apps/api && (test -x .venv/bin/ruff && .venv/bin/ruff check app tests || true)
+	cd apps/api && (test -x .venv/bin/ruff && .venv/bin/ruff check app tests || python3 -m ruff check app tests)
 	npm run lint
 
 docker-up:

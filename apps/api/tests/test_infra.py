@@ -180,6 +180,51 @@ async def test_provider_errors_propagate_status(monkeypatch):
         await openai_compat.chat_completions(base_url="https://p.example/v1", api_key="k", body={})
 
 
+def _raise_timeout(req):
+    raise httpx.ReadTimeout("slow", request=req)
+
+
+def _raise_refused(req):
+    raise httpx.ConnectError("refused", request=req)
+
+
+@pytest.mark.parametrize(
+    ("handler", "status"),
+    [
+        (_raise_timeout, 504),
+        (_raise_refused, 502),
+        (lambda req: httpx.Response(200, text="<html>not json</html>"), 502),
+    ],
+)
+async def test_transport_and_decode_failures_become_provider_errors(monkeypatch, handler, status):
+    _mock_transport(monkeypatch, handler)
+    with pytest.raises(ProviderError) as exc:
+        await openai_compat.chat_completions(
+            base_url="https://p.example/v1", api_key="test-key", body={}
+        )
+    assert exc.value.status_code == status
+
+
+async def test_non_object_chat_payload_is_rejected(monkeypatch):
+    _mock_transport(monkeypatch, lambda req: httpx.Response(200, json=["nope"]))
+    with pytest.raises(ProviderError) as exc:
+        await openai_compat.chat_completions(
+            base_url="https://p.example/v1", api_key="test-key", body={}
+        )
+    assert exc.value.status_code == 502
+
+
+def test_rate_limit_prunes_expired_windows(monkeypatch):
+    rate_limit._memory.clear()
+    monkeypatch.setattr(rate_limit, "_MAX_KEYS", 2)
+    for ip in ("a", "b", "c"):
+        rate_limit.check_rate_limit("auth", ip)
+        rate_limit._memory[f"pm:rl:auth:{ip}"]["reset"] = 0
+    rate_limit.check_rate_limit("auth", "d")
+    assert list(rate_limit._memory) == ["pm:rl:auth:d"]
+    rate_limit._memory.clear()
+
+
 # ---- semantic cache decision logic ----
 
 

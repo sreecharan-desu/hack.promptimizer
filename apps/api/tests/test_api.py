@@ -313,3 +313,36 @@ def test_rate_limit_connect_returns_429(client, upstream):
     ]
     assert codes[:30] == [400] * 30
     assert codes[30] == 429
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"messages": []},
+        {"level_override": 9},
+        {"level_override": 0},
+        {"temperature": 5},
+        {"max_tokens": 0},
+    ],
+)
+def test_chat_rejects_out_of_range_input(client, upstream, extra):
+    sid = _connect(client)
+    body = {"messages": [{"role": "user", "content": "hello there"}], **extra}
+    r = client.post("/v1/chat/completions", headers={"X-Promptimizer-Session": sid}, json=body)
+    assert r.status_code == 422
+    assert upstream.calls == []
+
+
+def test_classify_rejects_oversized_prompt(client):
+    r = client.post("/v1/classify", json={"prompt": "x" * 100_001})
+    assert r.status_code == 422
+
+
+def test_benchmark_run_requires_session_and_is_rate_limited(client, upstream, monkeypatch):
+    assert client.post("/v1/benchmark/run", json={}).status_code == 401
+    sid = _connect(client)
+    monkeypatch.setitem(rate_limit._LIMITS, "chat", 1)
+    h = {"X-Promptimizer-Session": sid}
+    first = client.post("/v1/benchmark/run", headers=h, json={"compare_always_frontier": False})
+    assert first.status_code == 200
+    assert client.post("/v1/benchmark/run", headers=h, json={}).status_code == 429

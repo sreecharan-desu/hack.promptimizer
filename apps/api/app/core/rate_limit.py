@@ -15,6 +15,7 @@ _LIMITS: dict[Kind, int] = {
     "auth": 20,
 }
 _WINDOW_MS = 60_000
+_MAX_KEYS = 10_000  # prune expired windows past this size so the table cannot grow unbounded
 
 
 def _client_ip(request: Request) -> str:
@@ -30,6 +31,9 @@ def check_rate_limit(kind: Kind, identity: str) -> None:
     limit = _LIMITS[kind]
     now = time.time() * 1000
     key = f"pm:rl:{kind}:{identity or 'anon'}"
+    if len(_memory) > _MAX_KEYS:
+        for stale in [k for k, v in _memory.items() if float(v["reset"]) < now]:
+            del _memory[stale]
     cur = _memory.get(key)
     if cur is None or float(cur["reset"]) < now:
         cur = {"count": 0, "reset": now + _WINDOW_MS}
