@@ -49,17 +49,41 @@ def assert_public_base_url(base_url: str) -> str:
     return base_url.rstrip("/")
 
 
-async def list_models(base_url: str, api_key: str) -> list[dict[str, Any]]:
-    base_url = assert_public_base_url(base_url)
-    async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
-        response = await client.get(
-            _join(base_url, "/models"),
-            headers={"Authorization": f"Bearer {api_key}"},
-        )
+async def _request(
+    method: str,
+    url: str,
+    *,
+    timeout: float,
+    headers: dict[str, str],
+    body: dict[str, Any] | None = None,
+) -> Any:
+    """Send one upstream request; map transport and decoding failures to ProviderError."""
+    try:
+        async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
+            response = await client.request(method, url, headers=headers, json=body)
+    except httpx.TimeoutException:
+        raise ProviderError(504, "Provider request timed out.") from None
+    except httpx.HTTPError:
+        raise ProviderError(502, "Could not reach the provider.") from None
     if response.status_code >= 400:
         raise ProviderError(response.status_code, response.text[:800])
-    payload = response.json()
-    data = payload.get("data", payload if isinstance(payload, list) else [])
+    try:
+        return response.json()
+    except ValueError:
+        raise ProviderError(502, "Provider returned a non-JSON response.") from None
+
+
+async def list_models(base_url: str, api_key: str) -> list[dict[str, Any]]:
+    base_url = assert_public_base_url(base_url)
+    payload = await _request(
+        "GET",
+        _join(base_url, "/models"),
+        timeout=30.0,
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    data = payload.get("data", []) if isinstance(payload, dict) else payload
+    if not isinstance(data, list):
+        return []
     return [item for item in data if isinstance(item, dict)]
 
 
@@ -70,15 +94,16 @@ async def chat_completions(
     body: dict[str, Any],
 ) -> dict[str, Any]:
     base_url = assert_public_base_url(base_url)
-    async with httpx.AsyncClient(timeout=120.0, follow_redirects=False) as client:
-        response = await client.post(
-            _join(base_url, "/chat/completions"),
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            json=body,
-        )
-    if response.status_code >= 400:
-        raise ProviderError(response.status_code, response.text[:800])
-    return response.json()
+    payload = await _request(
+        "POST",
+        _join(base_url, "/chat/completions"),
+        timeout=120.0,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        body=body,
+    )
+    if not isinstance(payload, dict):
+        raise ProviderError(502, "Provider returned an unexpected response shape.")
+    return payload

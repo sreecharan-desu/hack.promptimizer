@@ -47,18 +47,18 @@ class FleetPatch(BaseModel):
 
 
 class ChatBody(BaseModel):
-    messages: list[dict[str, Any]]
+    messages: list[dict[str, Any]] = Field(min_length=1, max_length=256)
     model: str | None = "auto"
     stream: bool = False
-    level_override: int | None = None
-    temperature: float | None = None
-    max_tokens: int | None = None
+    level_override: int | None = Field(default=None, ge=1, le=5)
+    temperature: float | None = Field(default=None, ge=0, le=2)
+    max_tokens: int | None = Field(default=None, ge=1, le=131_072)
     quality_profiles: dict[str, Any] | None = None
 
 
 class ClassifyBody(BaseModel):
-    messages: list[dict[str, Any]] | None = None
-    prompt: str | None = None
+    messages: list[dict[str, Any]] | None = Field(default=None, max_length=256)
+    prompt: str | None = Field(default=None, max_length=100_000)
 
 
 class BenchmarkBody(BaseModel):
@@ -261,6 +261,7 @@ async def benchmark_spec() -> dict[str, Any]:
 async def run_benchmark(
     body: BenchmarkBody,
     session: ProviderSession = Depends(require_session),
+    _: None = Depends(rate_limit_chat),
 ) -> dict[str, Any]:
     spec = json.loads(_BENCH.read_text())
     rows: list[dict[str, Any]] = []
