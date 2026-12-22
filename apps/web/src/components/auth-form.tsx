@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { invalidateMe, loadMe } from "@/lib/auth-me";
+import { safeNext } from "@/lib/safe-next";
 import { AUTH_FIELD, AuthPanel } from "./auth-panel";
 
 const ERRORS: Record<string, string> = {
@@ -31,7 +32,7 @@ export function AuthForm({
   const [error, setError] = useState<string | null>(errorCode ? ERRORS[errorCode] ?? "Could not sign in." : null);
   const [unverified, setUnverified] = useState(false);
   const [busy, setBusy] = useState(false);
-  const dest = next && next.startsWith("/") ? next : "/console";
+  const dest = safeNext(next);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

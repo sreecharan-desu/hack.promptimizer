@@ -25,6 +25,4 @@ export function googleAuthReady() {
   return googleAuthConfigured();
 }
 
-export function safeNext(value: string | null | undefined) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/console";
-}
+export { safeNext } from "@/lib/safe-next";
