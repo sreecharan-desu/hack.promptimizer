@@ -33,7 +33,9 @@ export async function assertPublicProviderUrl(raw: string): Promise<string> {
       throw Object.assign(new Error("Provider URL must be a public https host."), { status: 400 });
     }
   }
-  return url.toString().replace(/\/$/, "").toLowerCase();
+  // URL parsing already lowercases scheme and host. Keep the path, query, and
+  // fragment as given so case-sensitive provider routes still match.
+  return url.toString().replace(/\/$/, "");
 }
 
 function skipDnsCheck() {

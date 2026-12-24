@@ -283,6 +283,9 @@ async function handle(request: NextRequest, path: string[]) {
       if (limited) return limited;
       const profiles = actor.user ? await loadQualityProfiles(actor.user.id) : [];
       const body = await request.json();
+      if (!Array.isArray(body?.messages) || body.messages.length === 0) {
+        return NextResponse.json({ detail: "messages must be a non-empty array." }, { status: 400 });
+      }
       // Cache keys must be stable per account regardless of cookie state —
       // otherwise disconnect's invalidation misses the real (user-id-scoped) caches.
       const cacheOwner = actor.user?.id ?? userIdFromSessionId(session.id) ?? session.id;

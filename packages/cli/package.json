@@ -13,6 +13,9 @@
   "engines": {
     "node": ">=20"
   },
+  "scripts": {
+    "test": "node --test login.test.mjs"
+  },
   "publishConfig": {
     "access": "public"
   },
