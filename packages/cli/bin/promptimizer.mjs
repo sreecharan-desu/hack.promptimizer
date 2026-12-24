@@ -747,9 +747,6 @@ async function cmdLogin(flags) {
   ) {
     gatewayURL = String(config.gatewayURL).replace(/\/$/, "");
   }
-  if (!flags.url && !flags.u && /localhost|127\.0\.0\.1/.test(gatewayURL) && !config.gatewayURL) {
-    gatewayURL = "https://www.promptimizer.site/api";
-  }
   await request("/v1/session", { apiKey, gatewayURL });
   writeConfig({ ...config, gatewayURL, apiKey, sessionId: undefined });
   out(`${color(ANSI.green, "✓")} Saved  ${gatewayURL}`);
