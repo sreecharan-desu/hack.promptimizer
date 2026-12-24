@@ -47,7 +47,7 @@ class FleetPatch(BaseModel):
 
 
 class ChatBody(BaseModel):
-    messages: list[dict[str, Any]] = Field(min_length=1, max_length=256)
+    messages: list[dict[str, Any]] | None = Field(default=None, max_length=256)
     model: str | None = "auto"
     stream: bool = False
     level_override: int | None = Field(default=None, ge=1, le=5)
@@ -219,6 +219,8 @@ async def chat_completions(
     session: ProviderSession = Depends(require_session),
     _: None = Depends(rate_limit_chat),
 ) -> Any:
+    if not body.messages:
+        raise HTTPException(status_code=400, detail="messages must be a non-empty array.")
     extra: dict[str, Any] = {}
     if body.temperature is not None:
         extra["temperature"] = body.temperature

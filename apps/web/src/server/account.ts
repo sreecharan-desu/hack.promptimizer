@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { authConfigured, ensureSchema, getSql } from "./db";
+import { canonicalProviderUrl } from "./provider-url";
 import { decryptText, encryptText, hashPassword, hashToken, newApiKey, newId, newSessionToken, verifyPassword } from "./crypto";
 
 export const COOKIE = "pmz_session";
@@ -263,14 +264,12 @@ export async function persistMultiProviderSession(
   // longer connected, otherwise a later rebuild (sessionForUser) resurrects
   // disconnected providers with stale model slugs.
   const keep = new Set(
-    session.connections
-      .map((c) => c.base_url.replace(/\/$/, "").trim().toLowerCase())
-      .filter(Boolean),
+    session.connections.map((c) => canonicalProviderUrl(c.base_url)).filter(Boolean),
   );
   const rows = await getSql()`SELECT id, base_url FROM providers WHERE user_id = ${userId}`;
   for (const row of rows) {
     const r = asRecord(row);
-    const base = String(r.base_url).replace(/\/$/, "").trim().toLowerCase();
+    const base = canonicalProviderUrl(String(r.base_url));
     if (keep.has(base)) continue;
     await getSql()`DELETE FROM providers WHERE id = ${String(r.id)}`;
   }
@@ -291,17 +290,18 @@ export async function persistMultiProviderSession(
 export async function upsertProviderConnection(userId: string, session: PersistableSession) {
   await ensureSchema();
   const sql = getSql();
-  const base = session.base_url.replace(/\/$/, "").trim();
+  const base = canonicalProviderUrl(session.base_url);
   await sql`UPDATE providers SET is_default = false WHERE user_id = ${userId}`;
-  // Collapse accidental duplicate rows for the same host (trailing slash / casing drift).
+  // Collapse accidental duplicate rows for the same host (trailing slash / scheme-host casing).
+  // Path, query, and fragment stay case-sensitive so distinct endpoints are kept.
   const twins = await sql`
     SELECT id, base_url FROM providers WHERE user_id = ${userId}
   `;
-  const keep = twins.find((row) => String(asRecord(row).base_url).replace(/\/$/, "").toLowerCase() === base.toLowerCase());
+  const keep = twins.find((row) => canonicalProviderUrl(String(asRecord(row).base_url)) === base);
   for (const row of twins) {
     const r = asRecord(row);
-    const b = String(r.base_url).replace(/\/$/, "").toLowerCase();
-    if (b === base.toLowerCase() && keep && String(r.id) !== String(asRecord(keep).id)) {
+    const b = canonicalProviderUrl(String(r.base_url));
+    if (b === base && keep && String(r.id) !== String(asRecord(keep).id)) {
       await sql`DELETE FROM providers WHERE id = ${String(r.id)}`;
     }
   }
@@ -325,7 +325,7 @@ export async function upsertProviderConnection(userId: string, session: Persista
     `;
     return;
   }
-  // Also match case-insensitive base if row used different casing.
+  // Match a stored row whose scheme/host casing differs; path case stays significant.
   if (keep) {
     const id = String(asRecord(keep).id);
     await sql`
@@ -354,12 +354,13 @@ export async function upsertProviderConnection(userId: string, session: Persista
 /** Drop one persisted host by base URL (and optional connection id match on fleet). */
 export async function deleteProviderConnection(userId: string, baseUrl: string) {
   await ensureSchema();
-  const base = baseUrl.replace(/\/$/, "").toLowerCase();
-  await getSql()`
-    DELETE FROM providers
-    WHERE user_id = ${userId}
-      AND lower(regexp_replace(base_url, '/$', '')) = ${base}
-  `;
+  const base = canonicalProviderUrl(baseUrl);
+  const rows = await getSql()`SELECT id, base_url FROM providers WHERE user_id = ${userId}`;
+  for (const row of rows) {
+    const r = asRecord(row);
+    if (canonicalProviderUrl(String(r.base_url)) !== base) continue;
+    await getSql()`DELETE FROM providers WHERE id = ${String(r.id)}`;
+  }
 }
 
 export async function loadDefaultProvider(userId: string): Promise<SavedProvider | null> {
