@@ -1,6 +1,21 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
+/**
+ * Canonical form used for connection identity and stored provider URLs.
+ * Scheme and host are lowercased by URL parsing. Path, query, and fragment keep
+ * their case so two endpoints that differ only by path case stay distinct.
+ */
+export function canonicalProviderUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  try {
+    return new URL(trimmed).toString().replace(/\/$/, "");
+  } catch {
+    return trimmed.replace(/\/$/, "");
+  }
+}
+
 /** User-supplied provider hosts must be public HTTPS. Blocks metadata and private targets. */
 export async function assertPublicProviderUrl(raw: string): Promise<string> {
   let url: URL;
@@ -33,9 +48,7 @@ export async function assertPublicProviderUrl(raw: string): Promise<string> {
       throw Object.assign(new Error("Provider URL must be a public https host."), { status: 400 });
     }
   }
-  // URL parsing already lowercases scheme and host. Keep the path, query, and
-  // fragment as given so case-sensitive provider routes still match.
-  return url.toString().replace(/\/$/, "");
+  return canonicalProviderUrl(url.toString());
 }
 
 function skipDnsCheck() {

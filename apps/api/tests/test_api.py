@@ -318,7 +318,6 @@ def test_rate_limit_connect_returns_429(client, upstream):
 @pytest.mark.parametrize(
     "extra",
     [
-        {"messages": []},
         {"level_override": 9},
         {"level_override": 0},
         {"temperature": 5},
@@ -330,6 +329,36 @@ def test_chat_rejects_out_of_range_input(client, upstream, extra):
     body = {"messages": [{"role": "user", "content": "hello there"}], **extra}
     r = client.post("/v1/chat/completions", headers={"X-Promptimizer-Session": sid}, json=body)
     assert r.status_code == 422
+    assert upstream.calls == []
+
+
+def test_chat_rejects_empty_messages_with_400(client, upstream):
+    sid = _connect(client)
+    r = client.post(
+        "/v1/chat/completions",
+        headers={"X-Promptimizer-Session": sid},
+        json={"messages": []},
+    )
+    assert r.status_code == 400
+    assert "messages" in str(r.json()["detail"]).lower()
+    assert upstream.calls == []
+
+
+def test_chat_rejects_missing_messages_with_400(client, upstream):
+    sid = _connect(client)
+    r = client.post(
+        "/v1/chat/completions",
+        headers={"X-Promptimizer-Session": sid},
+        json={"model": "auto"},
+    )
+    assert r.status_code == 400
+    assert "messages" in str(r.json()["detail"]).lower()
+    assert upstream.calls == []
+
+
+def test_chat_empty_messages_still_requires_session(client, upstream):
+    r = client.post("/v1/chat/completions", json={"messages": []})
+    assert r.status_code == 401
     assert upstream.calls == []
 
 

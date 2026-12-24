@@ -29,7 +29,7 @@ import {
 } from "./optimizer";
 import { apgr, bucketStats, buildFrontierCurve, cpt, pgr, breakEvenEscalationRate } from "./routing-metrics";
 import { fetchWithTimeout } from "./fetch-timeout";
-import { assertPublicProviderUrl } from "./provider-url";
+import { assertPublicProviderUrl, canonicalProviderUrl } from "./provider-url";
 import { rateLimit } from "./rate-limit";
 import { sseComment, sseData, ssePad } from "./sse";
 import { deletePersistedSession, loadPersistedSession, persistSession } from "./session-store";
@@ -340,7 +340,7 @@ function toProfile(model: ModelInfo, providerId = "provider"): ModelProfile {
 }
 
 function normalizeBaseUrl(url: string) {
-  return url.trim().replace(/\/$/, "").toLowerCase();
+  return canonicalProviderUrl(url);
 }
 
 function connectionIdFor(baseUrl: string, providerKey?: string) {
@@ -557,19 +557,20 @@ export async function createByokSession(
 
 /** Remove one host from a multi-provider fleet. Needle matches id, label, or base URL. */
 export async function disconnectProvider(session: Session, needle: string) {
-  const n = needle.trim().toLowerCase();
+  const rawNeedle = needle.trim();
+  const n = rawNeedle.toLowerCase();
   if (!n) {
     throw Object.assign(new Error("Provide a host id (e.g. baseten) or label."), { status: 400 });
   }
-  const cleanNeedle = n.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const needleUrl = /^https?:\/\//i.test(rawNeedle) ? normalizeBaseUrl(rawNeedle) : "";
+  const needleId = needleUrl ? needleUrl.replace(/^https?:\/\//, "") : rawNeedle.replace(/\/$/, "");
   const conn = session.connections.find(
     (c) =>
-      c.id.toLowerCase() === n ||
-      c.id.toLowerCase() === cleanNeedle ||
+      c.id === rawNeedle ||
+      c.id === needleId ||
+      (!c.id.includes("/") && c.id.toLowerCase() === n) ||
       c.label.toLowerCase() === n ||
-      c.base_url.toLowerCase().includes(n) ||
-      normalizeBaseUrl(c.base_url) === normalizeBaseUrl(n) ||
-      normalizeBaseUrl(c.base_url).replace(/^https?:\/\//, "") === cleanNeedle ||
+      (needleUrl !== "" && normalizeBaseUrl(c.base_url) === needleUrl) ||
       c.label.toLowerCase().replace(/\s+/g, "") === n.replace(/\s+/g, "") ||
       (n === "custom" && !PROVIDERS.some((p) => p.id.toLowerCase() === c.id.toLowerCase())),
   );

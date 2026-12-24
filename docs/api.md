@@ -116,4 +116,4 @@ OpenAI-ish:
 { "detail": "Provider rejected the key: ..." }
 ```
 
-`401` missing/expired session, `400` bad body, provider status codes passed through on BYOK failures.
+`401` missing/expired session, `400` empty or missing `messages`, `422` for other invalid fields, provider status codes passed through on BYOK failures.

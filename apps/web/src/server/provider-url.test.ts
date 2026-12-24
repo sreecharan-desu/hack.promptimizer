@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { assertPublicProviderUrl } from "./provider-url";
-import { createByokSession } from "./engine";
+import { assertPublicProviderUrl, canonicalProviderUrl } from "./provider-url";
+import { createByokSession, getSession } from "./engine";
 
 const realFetch = globalThis.fetch;
 const env = process.env as Record<string, string | undefined>;
@@ -49,5 +49,36 @@ describe("assertPublicProviderUrl", () => {
     const sid = `sess_path_${Date.now()}`;
     await createByokSession({ base_url: "https://Fake.Provider.Test/OpenAI/v1", api_key: "k" }, sid);
     assert.deepEqual(seen, ["https://fake.provider.test/OpenAI/v1/models"]);
+  });
+
+  it("keeps path-case-distinct provider URLs as separate connections", async () => {
+    (globalThis as any).fetch = async () =>
+      new Response(JSON.stringify({ object: "list", data: [{ id: "fake-mini" }] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    const sid = `sess_case_${Date.now()}`;
+    await createByokSession(
+      { base_url: "HTTPS://Fake.Provider.Test/OpenAI/v1?Route=KeepCase#FragKeep", api_key: "k1" },
+      sid,
+    );
+    await createByokSession(
+      { base_url: "https://fake.provider.test/openai/v1?Route=KeepCase#FragKeep", api_key: "k2" },
+      sid,
+    );
+    const stored = await getSession(sid);
+    const urls = (stored?.connections ?? []).map((c) => c.base_url).sort();
+    assert.deepEqual(urls, [
+      "https://fake.provider.test/OpenAI/v1?Route=KeepCase#FragKeep",
+      "https://fake.provider.test/openai/v1?Route=KeepCase#FragKeep",
+    ]);
+    assert.equal(
+      canonicalProviderUrl("HTTPS://Fake.Provider.Test/OpenAI/v1?Route=KeepCase#FragKeep"),
+      "https://fake.provider.test/OpenAI/v1?Route=KeepCase#FragKeep",
+    );
+    assert.notEqual(
+      canonicalProviderUrl("https://fake.provider.test/OpenAI/v1"),
+      canonicalProviderUrl("https://fake.provider.test/openai/v1"),
+    );
   });
 });
