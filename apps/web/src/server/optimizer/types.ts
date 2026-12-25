@@ -1,4 +1,4 @@
-/** Domain contracts adapted from references/llm-cost-optimizer (ZIP core). */
+/** Domain contracts for model profiles, requirements, and routing decisions. */
 
 export type TaskType =
   | "factual_qa"

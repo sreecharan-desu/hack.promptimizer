@@ -40,7 +40,8 @@ test("raft consensus is hard system design", () => {
   assert.equal(result.category, "system_design");
   assert.ok(result.complexity >= 4, `complexity ${result.complexity}`);
   assert.ok(
-    result.recommended_tier === "frontier" || result.recommended_tier === "standard",
+    result.recommended_tier === "frontier" ||
+      result.recommended_tier === "standard",
     result.recommended_tier,
   );
   assert.notEqual(result.recommended_tier, "economy");
@@ -65,7 +66,8 @@ test("multi-constraint billing architecture is hard", () => {
 });
 
 test("code review with concurrency is not economy", () => {
-  const result = classifyText(`Review this Python for correctness and concurrency hazards. List bugs as a numbered list, then a fixed version.
+  const result =
+    classifyText(`Review this Python for correctness and concurrency hazards. List bugs as a numbered list, then a fixed version.
 
 \`\`\`python
 cache = {}

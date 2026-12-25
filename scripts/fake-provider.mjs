@@ -31,7 +31,10 @@ function readBody(req) {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${host}:${port}`);
-  if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/v1/health")) {
+  if (
+    req.method === "GET" &&
+    (url.pathname === "/health" || url.pathname === "/v1/health")
+  ) {
     json(res, 200, { ok: true });
     return;
   }
@@ -62,7 +65,10 @@ const server = createServer(async (req, res) => {
       choices: [
         {
           index: 0,
-          message: { role: "assistant", content: "Hello from the local fake provider." },
+          message: {
+            role: "assistant",
+            content: "Hello from the local fake provider.",
+          },
           finish_reason: "stop",
         },
       ],
@@ -70,7 +76,9 @@ const server = createServer(async (req, res) => {
     });
     return;
   }
-  json(res, 404, { error: { message: `No route for ${req.method} ${url.pathname}` } });
+  json(res, 404, {
+    error: { message: `No route for ${req.method} ${url.pathname}` },
+  });
 });
 
 server.listen(port, host, () => {

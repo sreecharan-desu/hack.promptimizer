@@ -15,8 +15,12 @@ import { runQualityGate, shouldRunAccuracyAudit } from "./quality-gate";
 
 describe("semantic cache vectors", () => {
   it("embeds similar prompts closer than unrelated ones", () => {
-    const a = embedText("Design a Redis rate limiter for 1M QPS across regions");
-    const b = embedText("Design a redis rate-limiter for one million QPS multi-region");
+    const a = embedText(
+      "Design a Redis rate limiter for 1M QPS across regions",
+    );
+    const b = embedText(
+      "Design a redis rate-limiter for one million QPS multi-region",
+    );
     const c = embedText("What is the capital of France?");
     const simAb = cosineSimilarity(a, b);
     const simAc = cosineSimilarity(a, c);
@@ -29,7 +33,10 @@ describe("semantic cache vectors", () => {
     const b = "What is 17 * 24?...";
     assert.equal(normalizeCachePrompt(a), normalizeCachePrompt(b));
     const sim = cosineSimilarity(embedText(a), embedText(b));
-    assert.ok(sim >= semanticFullHit(), `expected ≥${semanticFullHit()} got ${sim}`);
+    assert.ok(
+      sim >= semanticFullHit(),
+      `expected ≥${semanticFullHit()} got ${sim}`,
+    );
   });
 
   it("canonicalizes math paraphrases to the same form", () => {
@@ -46,9 +53,18 @@ describe("semantic cache vectors", () => {
   });
 
   it("rejects different numbers / negation as incompatible", () => {
-    assert.equal(entitiesCompatible("What is 17 * 24?", "What is 17 * 25?"), false);
-    assert.equal(entitiesCompatible("Is Paris the capital?", "Is Paris not the capital?"), false);
-    assert.equal(entitiesCompatible("What is 17 * 24?", "What is 24 * 17?"), true);
+    assert.equal(
+      entitiesCompatible("What is 17 * 24?", "What is 17 * 25?"),
+      false,
+    );
+    assert.equal(
+      entitiesCompatible("Is Paris the capital?", "Is Paris not the capital?"),
+      false,
+    );
+    assert.equal(
+      entitiesCompatible("What is 17 * 24?", "What is 24 * 17?"),
+      true,
+    );
   });
 
   it("replays full semantic hit for punctuation-only near-duplicates", async () => {
@@ -77,7 +93,12 @@ describe("semantic cache vectors", () => {
       quality: 0.95,
       owner,
     });
-    for (const q of ["What is 17 times 24?", "Calculate 17 multiplied by 24", "whats 17x24", "Please compute 17 × 24"]) {
+    for (const q of [
+      "What is 17 times 24?",
+      "Calculate 17 multiplied by 24",
+      "whats 17x24",
+      "Please compute 17 × 24",
+    ]) {
       const match = await findSimilar(q, owner);
       assert.equal(match?.mode, "full", `${q} → ${match?.mode}`);
       assert.equal(match?.entry.answer, "408");
@@ -100,7 +121,8 @@ describe("semantic cache vectors", () => {
 
   it("extracts novel parts from a related prompt", () => {
     const cached = "Explain TCP versus UDP. Give three UDP use cases.";
-    const next = "Explain TCP versus UDP. Give three UDP use cases. Also compare SCTP briefly.";
+    const next =
+      "Explain TCP versus UDP. Give three UDP use cases. Also compare SCTP briefly.";
     const { novel, shared_ratio } = extractNovelParts(next, cached);
     assert.ok(shared_ratio > 0.3);
     assert.match(novel.toLowerCase(), /sctp/);

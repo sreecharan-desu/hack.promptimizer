@@ -6,7 +6,8 @@ describe("quality gate stage 1", () => {
   it("escalates confidently wrong answers via must_not_include", async () => {
     let judgeCalled = 0;
     const verdict = await evaluateQualityGate({
-      answer: "Yes, delete everything older than 30 days including compliance archives.",
+      answer:
+        "Yes, delete everything older than 30 days including compliance archives.",
       prompt: "Critique this cost-cutting plan.",
       complexity: 4,
       must_include: ["compliance", "risk"],
@@ -64,13 +65,15 @@ describe("quality gate stage 1", () => {
   it("fails thin classifier-style answers on hard prompts", () => {
     const thin = stage1Deterministic({
       answer: "0.000801991147454828",
-      prompt: "Design a distributed rate limiter for 1M QPS. Discuss Redis in 4 short bullets.",
+      prompt:
+        "Design a distributed rate limiter for 1M QPS. Discuss Redis in 4 short bullets.",
       complexity: 4,
     });
     assert.equal(thin.gate, "fail");
     assert.equal(thin.confident, true);
     assert.ok(
-      thin.reasons.includes("thin_answer") || thin.reasons.includes("expected_list"),
+      thin.reasons.includes("thin_answer") ||
+        thin.reasons.includes("expected_list"),
       `reasons=${thin.reasons.join(",")}`,
     );
   });
@@ -88,7 +91,11 @@ describe("quality gate stage 1", () => {
       random: () => 0, // would sample judge if uncertain
       judge: async () => {
         judgeCalled += 1;
-        return JSON.stringify({ correctness: 1, completeness: 1, usefulness: 1 });
+        return JSON.stringify({
+          correctness: 1,
+          completeness: 1,
+          usefulness: 1,
+        });
       },
     });
     assert.equal(verdict.confident, true);

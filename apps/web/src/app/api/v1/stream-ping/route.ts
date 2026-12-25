@@ -14,7 +14,8 @@ export async function GET() {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (payload: unknown) => controller.enqueue(encoder.encode(sseData(payload)));
+      const send = (payload: unknown) =>
+        controller.enqueue(encoder.encode(sseData(payload)));
       send({ type: "stream_open", t: Date.now() });
       controller.enqueue(encoder.encode(ssePad()));
       for (let i = 1; i <= 5; i += 1) {

@@ -257,8 +257,7 @@ def _confidence(hits: dict[str, Any], category: str) -> float:
 
 def _rationale(category: str, complexity: int, tier: Tier, p_small: float) -> str:
     return (
-        f"{category.replace('_', ' ')} L{complexity}. "
-        f"P(quality|small)={p_small}. Route to {tier}."
+        f"{category.replace('_', ' ')} L{complexity}. P(quality|small)={p_small}. Route to {tier}."
     )
 
 

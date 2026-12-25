@@ -32,17 +32,28 @@ if (!process.env.QDRANT_URL) {
   process.exit(1);
 }
 
-const cachePath = pathToFileURL(join(root, "apps/web/src/server/semantic-cache.ts")).href;
-const embedPath = pathToFileURL(join(root, "apps/web/src/server/embeddings.ts")).href;
-const qPath = pathToFileURL(join(root, "apps/web/src/server/qdrant-semantic.ts")).href;
+const cachePath = pathToFileURL(
+  join(root, "apps/web/src/server/semantic-cache.ts"),
+).href;
+const embedPath = pathToFileURL(
+  join(root, "apps/web/src/server/embeddings.ts"),
+).href;
+const qPath = pathToFileURL(
+  join(root, "apps/web/src/server/qdrant-semantic.ts"),
+).href;
 
 const { rememberSemantic, findSimilar } = await import(cachePath);
-const { embeddingBackend, embeddingDim, embeddingModel } = await import(embedPath);
+const { embeddingBackend, embeddingDim, embeddingModel } = await import(
+  embedPath
+);
 const { ensureSemanticCollection, qdrantCollection } = await import(qPath);
 
 const owner = `qdrant-test-${Date.now()}`;
 console.log("backend", embeddingBackend());
-console.log("model", embeddingBackend() === "nvidia" ? embeddingModel() : "local-hash");
+console.log(
+  "model",
+  embeddingBackend() === "nvidia" ? embeddingModel() : "local-hash",
+);
 console.log("dim", embeddingDim());
 console.log("collection", qdrantCollection());
 
@@ -76,7 +87,9 @@ for (const [label, prompt] of hits) {
     label === "unrelated"
       ? mode === "miss" || mode === "null" || answer !== "408"
       : mode === "full" && answer === "408";
-  console.log(`${ok ? "✓" : "✗"} ${label.padEnd(12)} mode=${mode} sim=${sim.toFixed(3)} answer=${JSON.stringify(answer)}`);
+  console.log(
+    `${ok ? "✓" : "✗"} ${label.padEnd(12)} mode=${mode} sim=${sim.toFixed(3)} answer=${JSON.stringify(answer)}`,
+  );
   if (!ok) failed += 1;
 }
 

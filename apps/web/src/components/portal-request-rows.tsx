@@ -6,7 +6,8 @@ import { LocalWhen } from "./local-when";
 import { Meter, Pill, pct, usd } from "./metrics";
 
 function cacheModeLabel(mode: string | undefined, row: UsageEvent) {
-  const m = mode ?? (row.cache_hit ? "cache" : row.semantic_hit ? "semantic" : "miss");
+  const m =
+    mode ?? (row.cache_hit ? "cache" : row.semantic_hit ? "semantic" : "miss");
   switch (m) {
     case "exact":
       return "Exact cache hit — full answer replayed, no provider call";
@@ -47,7 +48,10 @@ function routingSteps(row: UsageEvent): string[] {
   );
 
   steps.push(`3. ${cacheModeLabel(d?.cache_mode, row)}.`);
-  if (d?.semantic_similarity != null && (row.semantic_hit || d.semantic_cache_hit)) {
+  if (
+    d?.semantic_similarity != null &&
+    (row.semantic_hit || d.semantic_cache_hit)
+  ) {
     steps.push(`   Similarity ${(d.semantic_similarity * 100).toFixed(0)}%.`);
   }
 
@@ -75,67 +79,110 @@ function routingSteps(row: UsageEvent): string[] {
   return steps;
 }
 
-function CostRow({ label, value, hint, strong }: { label: string; value: string; hint?: string; strong?: boolean }) {
+function CostRow({
+  label,
+  value,
+  hint,
+  strong,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  strong?: boolean;
+}) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-zinc-100 py-2 last:border-0">
       <div>
-        <p className={`text-sm ${strong ? "font-medium text-zinc-900" : "text-zinc-600"}`}>{label}</p>
-        {hint ? <p className="mt-0.5 text-[11px] leading-snug text-zinc-400">{hint}</p> : null}
+        <p
+          className={`text-sm ${strong ? "font-medium text-zinc-900" : "text-zinc-600"}`}
+        >
+          {label}
+        </p>
+        {hint ? (
+          <p className="mt-0.5 text-[11px] leading-snug text-zinc-400">
+            {hint}
+          </p>
+        ) : null}
       </div>
-      <p className={`shrink-0 tabular ${strong ? "font-medium text-zinc-900" : "text-zinc-800"}`}>{value}</p>
+      <p
+        className={`shrink-0 tabular ${strong ? "font-medium text-zinc-900" : "text-zinc-800"}`}
+      >
+        {value}
+      </p>
     </div>
   );
 }
 
 function RequestDetail({ row }: { row: UsageEvent }) {
   const d = row.detail;
-  const savedPct = row.baseline_usd ? (row.saved_usd / row.baseline_usd) * 100 : 0;
+  const savedPct = row.baseline_usd
+    ? (row.saved_usd / row.baseline_usd) * 100
+    : 0;
   const steps = routingSteps(row);
 
   return (
     <div className="rounded-xl bg-white p-5 text-zinc-900 shadow-sm ring-1 ring-zinc-200/80 sm:p-6">
       <div className="grid gap-6 lg:grid-cols-2">
         <section>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Prompt</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+            Prompt
+          </p>
           {row.prompt ? (
             <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-zinc-100 bg-zinc-50 px-3.5 py-3 font-sans text-[13px] leading-relaxed text-zinc-800">
               {row.prompt}
             </pre>
           ) : (
             <p className="mt-2 text-sm text-zinc-500">
-              Prompt was not stored for this request (recorded before detail capture). New requests include the full
-              prompt here.
+              Prompt was not stored for this request (recorded before detail
+              capture). New requests include the full prompt here.
             </p>
           )}
         </section>
 
         <section>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">How routing worked</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+            How routing worked
+          </p>
           <ol className="mt-2 list-none space-y-2 text-[13px] leading-relaxed text-zinc-700">
             {steps.map((step) => (
-              <li key={step} className="rounded-lg border border-zinc-100 bg-zinc-50 px-3.5 py-2.5">
+              <li
+                key={step}
+                className="rounded-lg border border-zinc-100 bg-zinc-50 px-3.5 py-2.5"
+              >
                 {step}
               </li>
             ))}
           </ol>
           {d?.request_id ? (
-            <p className="mt-3 font-mono text-[11px] text-zinc-400">Request {d.request_id}</p>
+            <p className="mt-3 font-mono text-[11px] text-zinc-400">
+              Request {d.request_id}
+            </p>
           ) : null}
         </section>
       </div>
 
       <section className="mt-6 border-t border-zinc-100 pt-5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Cost analysis</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+          Cost analysis
+        </p>
         <div className="mt-2 rounded-lg border border-zinc-100 bg-zinc-50 px-3.5 py-1">
           <CostRow
             label="Frontier baseline"
             value={usd(row.baseline_usd)}
-            hint={d?.baseline_model ? `If always ${d.baseline_model}` : "Always-frontier estimate"}
+            hint={
+              d?.baseline_model
+                ? `If always ${d.baseline_model}`
+                : "Always-frontier estimate"
+            }
           />
           <CostRow
             label="API spend (this call)"
             value={usd(row.actual_usd)}
-            hint={row.cache_hit && row.actual_usd === 0 ? "Full cache replay — $0 provider bill" : `Model ${row.model}`}
+            hint={
+              row.cache_hit && row.actual_usd === 0
+                ? "Full cache replay — $0 provider bill"
+                : `Model ${row.model}`
+            }
             strong
           />
           <CostRow
@@ -163,17 +210,33 @@ function RequestDetail({ row }: { row: UsageEvent }) {
             />
           )}
           {d?.estimated_cost_usd != null && (
-            <CostRow label="Pre-call estimate" value={usd(d.estimated_cost_usd)} />
+            <CostRow
+              label="Pre-call estimate"
+              value={usd(d.estimated_cost_usd)}
+            />
           )}
-          {d?.latency_ms != null && <CostRow label="Latency" value={`${Math.round(d.latency_ms)} ms`} />}
+          {d?.latency_ms != null && (
+            <CostRow label="Latency" value={`${Math.round(d.latency_ms)} ms`} />
+          )}
         </div>
         <div className="mt-3">
           <div className="flex justify-between text-[11px] text-zinc-400">
             <span>Share of baseline kept (spend)</span>
-            <span className="tabular">{pct(row.baseline_usd ? (row.actual_usd / row.baseline_usd) * 100 : 0, 0)}</span>
+            <span className="tabular">
+              {pct(
+                row.baseline_usd
+                  ? (row.actual_usd / row.baseline_usd) * 100
+                  : 0,
+                0,
+              )}
+            </span>
           </div>
           <Meter
-            value={row.baseline_usd ? Math.min(100, (row.actual_usd / row.baseline_usd) * 100) : 0}
+            value={
+              row.baseline_usd
+                ? Math.min(100, (row.actual_usd / row.baseline_usd) * 100)
+                : 0
+            }
             className="mt-1.5"
           />
         </div>
@@ -208,9 +271,19 @@ export function RecentRequestRows({ rows }: { rows: UsageEvent[] }) {
                   <LocalWhen iso={row.created_at} />
                 </div>
               </td>
-              <td className="px-4 py-3 font-mono text-[12px] text-primary">{row.model}</td>
+              <td className="px-4 py-3 font-mono text-[12px] text-primary">
+                {row.model}
+              </td>
               <td className="px-4 py-3">
-                <Pill tone={row.tier === "economy" ? "accent" : row.tier === "frontier" ? "warn" : "neutral"}>
+                <Pill
+                  tone={
+                    row.tier === "economy"
+                      ? "accent"
+                      : row.tier === "frontier"
+                        ? "warn"
+                        : "neutral"
+                  }
+                >
                   {row.tier}
                 </Pill>
               </td>
@@ -219,20 +292,28 @@ export function RecentRequestRows({ rows }: { rows: UsageEvent[] }) {
                   "—"
                 ) : (
                   <div className="w-24">
-                    <p className="tabular text-primary">{pct(row.quality * 100, 0)}</p>
+                    <p className="tabular text-primary">
+                      {pct(row.quality * 100, 0)}
+                    </p>
                     <Meter value={row.quality * 100} className="mt-1" />
                   </div>
                 )}
               </td>
-              <td className="px-4 py-3 tabular text-secondary">{usd(row.actual_usd)}</td>
-              <td className={`px-4 py-3 tabular ${row.saved_usd < 0 ? "text-red-500" : "text-accent"}`}>
+              <td className="px-4 py-3 tabular text-secondary">
+                {usd(row.actual_usd)}
+              </td>
+              <td
+                className={`px-4 py-3 tabular ${row.saved_usd < 0 ? "text-red-500" : "text-accent"}`}
+              >
                 {usd(row.saved_usd)}
               </td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-1">
                   {row.cache_hit ? <Pill tone="good">cache</Pill> : null}
                   {row.semantic_hit ? <Pill tone="accent">similar</Pill> : null}
-                  {row.quality_gate === "fail" ? <Pill tone="warn">gate</Pill> : null}
+                  {row.quality_gate === "fail" ? (
+                    <Pill tone="warn">gate</Pill>
+                  ) : null}
                   {row.quality_audit ? (
                     <Pill tone={row.quality_audit_pass ? "good" : "warn"}>
                       {row.quality_audit_pass ? "audit ok" : "audit"}
@@ -251,7 +332,11 @@ export function RecentRequestRows({ rows }: { rows: UsageEvent[] }) {
             </tr>
             {open ? (
               <tr>
-                <td colSpan={7} className="bg-primary/[0.015] px-4 pb-4 pt-1" onClick={(e) => e.stopPropagation()}>
+                <td
+                  colSpan={7}
+                  className="bg-primary/[0.015] px-4 pb-4 pt-1"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <RequestDetail row={row} />
                 </td>
               </tr>

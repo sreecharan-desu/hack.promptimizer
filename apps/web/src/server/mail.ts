@@ -2,18 +2,23 @@ import { randomUUID } from "crypto";
 import nodemailer from "nodemailer";
 
 export function mailConfigured() {
-  return Boolean(process.env.GOOGLE_MAIL_USER?.trim() && process.env.GOOGLE_MAIL_PASSWORD?.trim());
+  return Boolean(
+    process.env.GOOGLE_MAIL_USER?.trim() &&
+      process.env.GOOGLE_MAIL_PASSWORD?.trim(),
+  );
 }
 
 function mailUser() {
   const value = process.env.GOOGLE_MAIL_USER?.trim();
-  if (!value) throw Object.assign(new Error("Email is not configured."), { status: 503 });
+  if (!value)
+    throw Object.assign(new Error("Email is not configured."), { status: 503 });
   return value;
 }
 
 function mailPass() {
   const value = process.env.GOOGLE_MAIL_PASSWORD?.replace(/\s+/g, "");
-  if (!value) throw Object.assign(new Error("Email is not configured."), { status: 503 });
+  if (!value)
+    throw Object.assign(new Error("Email is not configured."), { status: 503 });
   return value;
 }
 
@@ -46,7 +51,12 @@ function transport() {
   return transporter;
 }
 
-export async function sendMail(input: { to: string; subject: string; text: string; html: string }) {
+export async function sendMail(input: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}) {
   if (!mailConfigured()) {
     throw Object.assign(new Error("Email is not configured."), { status: 503 });
   }
@@ -64,7 +74,7 @@ export async function sendMail(input: { to: string; subject: string; text: strin
     headers: {
       "Auto-Submitted": "auto-generated",
       "X-Auto-Response-Suppress": "All",
-      "Precedence": "auto_reply",
+      Precedence: "auto_reply",
       "List-Id": `<transactional.promptimizer>`,
       "List-Unsubscribe": `<mailto:${fromAddress}?subject=unsubscribe>`,
       "X-Entity-Ref-ID": randomUUID(),
@@ -75,7 +85,10 @@ export async function sendMail(input: { to: string; subject: string; text: strin
 /** Quiet transactional layout — plain, aligned text/html, no marketing chrome. */
 function wrap(title: string, paragraphs: string[], href: string, cta: string) {
   const paras = paragraphs
-    .map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#222222;">${p}</p>`)
+    .map(
+      (p) =>
+        `<p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#222222;">${p}</p>`,
+    )
     .join("");
   return `<!doctype html>
 <html lang="en">
@@ -150,7 +163,10 @@ export function resetMessage(origin: string, token: string) {
     text,
     html: wrap(
       "Reset your Promptimizer password",
-      ["Open the link below to choose a new password.", "The link expires in one hour."],
+      [
+        "Open the link below to choose a new password.",
+        "The link expires in one hour.",
+      ],
       href,
       "Choose a new password",
     ),

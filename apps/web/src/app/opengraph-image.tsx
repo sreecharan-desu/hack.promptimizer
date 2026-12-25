@@ -22,15 +22,40 @@ export default function OpenGraphImage() {
           fontFamily: "ui-sans-serif, system-ui, sans-serif",
         }}
       >
-        <div style={{ display: "flex", fontSize: 28, letterSpacing: 4, textTransform: "uppercase", opacity: 0.55 }}>
+        <div
+          style={{
+            display: "flex",
+            fontSize: 28,
+            letterSpacing: 4,
+            textTransform: "uppercase",
+            opacity: 0.55,
+          }}
+        >
           promptimizer.site
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ display: "flex", fontSize: 84, fontWeight: 600, letterSpacing: -2, lineHeight: 1.05 }}>
+          <div
+            style={{
+              display: "flex",
+              fontSize: 84,
+              fontWeight: 600,
+              letterSpacing: -2,
+              lineHeight: 1.05,
+            }}
+          >
             {SITE_NAME}
           </div>
-          <div style={{ display: "flex", fontSize: 34, opacity: 0.72, maxWidth: 860, lineHeight: 1.35 }}>
-            {SITE_TAGLINE}. Route cheap when safe, escalate when hard, cache what repeats.
+          <div
+            style={{
+              display: "flex",
+              fontSize: 34,
+              opacity: 0.72,
+              maxWidth: 860,
+              lineHeight: 1.35,
+            }}
+          >
+            {SITE_TAGLINE}. Route cheap when safe, escalate when hard, cache
+            what repeats.
           </div>
         </div>
         <div style={{ display: "flex", fontSize: 24, opacity: 0.5 }}>

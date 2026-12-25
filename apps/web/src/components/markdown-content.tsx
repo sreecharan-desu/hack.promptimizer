@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -23,13 +29,20 @@ function normalizeReasoningTags(text: string): string {
   );
 }
 
-const REASONING_NAMES = ["thinking", "thought", "reasoning", "analysis", "think"] as const;
+const REASONING_NAMES = [
+  "thinking",
+  "thought",
+  "reasoning",
+  "analysis",
+  "think",
+] as const;
 
 /** Hide a tag that is still arriving so `<thought` never flashes in the answer. */
 function stripDanglingReasoningTag(text: string): string {
   return text.replace(/<\/?[a-z]*$/i, (tag) => {
     const name = tag.replace(/^<\/?/, "").toLowerCase();
-    if (!name || REASONING_NAMES.some((known) => known.startsWith(name))) return "";
+    if (!name || REASONING_NAMES.some((known) => known.startsWith(name)))
+      return "";
     return tag;
   });
 }
@@ -93,7 +106,12 @@ function looksLikeProse(body: string): boolean {
   let prose = 0;
   for (const line of lines) {
     if (/^[-*+]\s+/.test(line) || /^\d+[.)]\s+/.test(line)) prose += 1;
-    else if (/[{};]|=>|\b(function|def|class|import|const|let|return|SELECT)\b/.test(line)) continue;
+    else if (
+      /[{};]|=>|\b(function|def|class|import|const|let|return|SELECT)\b/.test(
+        line,
+      )
+    )
+      continue;
     else if (/[A-Za-z]{3,}/.test(line)) prose += 1;
   }
   return prose / lines.length >= 0.55;
@@ -107,9 +125,14 @@ function repairFences(text: string, streaming: boolean): string {
 
   // A reasoning tag often leaves its closing fence behind. That stray ```
   // would pair with the next real opener (```python) and hide the answer.
-  if (markers.length >= 2 && !markers[0][0].slice(3).trim() && markers[1][0].slice(3).trim()) {
+  if (
+    markers.length >= 2 &&
+    !markers[0][0].slice(3).trim() &&
+    markers[1][0].slice(3).trim()
+  ) {
     const stray = markers[0];
-    text = text.slice(0, stray.index) + text.slice(stray.index! + stray[0].length);
+    text =
+      text.slice(0, stray.index) + text.slice(stray.index! + stray[0].length);
     markers = [...text.matchAll(marker)];
   }
 
@@ -118,55 +141,87 @@ function repairFences(text: string, streaming: boolean): string {
     if (streaming) {
       text += "\n```";
     } else if (last.index != null) {
-      text = text.slice(0, last.index) + text.slice(last.index + last[0].length);
+      text =
+        text.slice(0, last.index) + text.slice(last.index + last[0].length);
     }
   }
   return text;
 }
 
 function unwrapProseFences(text: string): string {
-  return text.replace(/```([^\n`]*)\n([\s\S]*?)```/g, (full, lang: string, body: string) => {
-    const label = lang.trim();
-    if (label && !/^(text|txt|markdown|md)$/i.test(label)) return full;
-    if (!looksLikeProse(body)) return full;
-    return `\n${body.trim()}\n`;
-  });
+  return text.replace(
+    /```([^\n`]*)\n([\s\S]*?)```/g,
+    (full, lang: string, body: string) => {
+      const label = lang.trim();
+      if (label && !/^(text|txt|markdown|md)$/i.test(label)) return full;
+      if (!looksLikeProse(body)) return full;
+      return `\n${body.trim()}\n`;
+    },
+  );
 }
 
 function buildComponents(muted: boolean): Components {
   const ink = muted ? "text-secondary" : "text-primary";
-  const strong = muted ? "font-medium text-secondary" : "font-semibold text-primary";
+  const strong = muted
+    ? "font-medium text-secondary"
+    : "font-semibold text-primary";
   return {
     h1: ({ children }) => (
-      <h1 className={`mt-3 mb-1.5 text-sm font-semibold tracking-tight first:mt-0 ${ink}`}>{children}</h1>
+      <h1
+        className={`mt-3 mb-1.5 text-sm font-semibold tracking-tight first:mt-0 ${ink}`}
+      >
+        {children}
+      </h1>
     ),
     h2: ({ children }) => (
-      <h2 className={`mt-3 mb-1.5 text-sm font-semibold tracking-tight first:mt-0 ${ink}`}>{children}</h2>
+      <h2
+        className={`mt-3 mb-1.5 text-sm font-semibold tracking-tight first:mt-0 ${ink}`}
+      >
+        {children}
+      </h2>
     ),
     h3: ({ children }) => (
-      <h3 className={`mt-3 mb-1 text-sm font-semibold first:mt-0 ${ink}`}>{children}</h3>
+      <h3 className={`mt-3 mb-1 text-sm font-semibold first:mt-0 ${ink}`}>
+        {children}
+      </h3>
     ),
     h4: ({ children }) => (
-      <h4 className={`mt-2.5 mb-1 text-sm font-medium first:mt-0 ${ink}`}>{children}</h4>
+      <h4 className={`mt-2.5 mb-1 text-sm font-medium first:mt-0 ${ink}`}>
+        {children}
+      </h4>
     ),
     p: ({ children }) => (
-      <p className={`my-2.5 max-w-full text-sm leading-relaxed break-words [overflow-wrap:anywhere] first:mt-0 last:mb-0 ${ink}`}>
+      <p
+        className={`my-2.5 max-w-full text-sm leading-relaxed break-words [overflow-wrap:anywhere] first:mt-0 last:mb-0 ${ink}`}
+      >
         {children}
       </p>
     ),
     ul: ({ children }) => (
-      <ul className={`my-2.5 list-disc space-y-1 pl-5 text-sm leading-relaxed marker:text-secondary ${ink}`}>
+      <ul
+        className={`my-2.5 list-disc space-y-1 pl-5 text-sm leading-relaxed marker:text-secondary ${ink}`}
+      >
         {children}
       </ul>
     ),
     ol: ({ children }) => (
-      <ol className={`my-2.5 list-decimal space-y-1 pl-5 text-sm leading-relaxed marker:text-secondary ${ink}`}>
+      <ol
+        className={`my-2.5 list-decimal space-y-1 pl-5 text-sm leading-relaxed marker:text-secondary ${ink}`}
+      >
         {children}
       </ol>
     ),
-    li: ({ children }) => <li className="min-w-0 break-words pl-0.5 [overflow-wrap:anywhere]">{children}</li>,
+    li: ({ children }) => (
+      <li className="min-w-0 break-words pl-0.5 [overflow-wrap:anywhere]">
+        {children}
+      </li>
+    ),
     strong: ({ children }) => <strong className={strong}>{children}</strong>,
-    em: ({ children }) => <em className={`italic ${muted ? "text-secondary" : "text-primary/90"}`}>{children}</em>,
+    em: ({ children }) => (
+      <em className={`italic ${muted ? "text-secondary" : "text-primary/90"}`}>
+        {children}
+      </em>
+    ),
     a: ({ href, children }) => (
       <a
         href={href}
@@ -184,23 +239,41 @@ function buildComponents(muted: boolean): Components {
     ),
     hr: () => <hr className="my-3 border-primary/10" />,
     code: ({ className, children }) => {
-      const isBlock = Boolean(className?.includes("language-")) || String(children).includes("\n");
+      const isBlock =
+        Boolean(className?.includes("language-")) ||
+        String(children).includes("\n");
       if (isBlock) {
-        return <code className={`font-mono text-sm leading-relaxed whitespace-pre ${ink}`}>{children}</code>;
+        return (
+          <code
+            className={`font-mono text-sm leading-relaxed whitespace-pre ${ink}`}
+          >
+            {children}
+          </code>
+        );
       }
       return (
-        <code className={`rounded-md bg-codeblock px-1.5 py-0.5 font-mono text-[13px] ${ink}`}>{children}</code>
+        <code
+          className={`rounded-md bg-codeblock px-1.5 py-0.5 font-mono text-[13px] ${ink}`}
+        >
+          {children}
+        </code>
       );
     },
     pre: ({ children }) => {
-      const codeElement = (Array.isArray(children) ? children[0] : children) as {
+      const codeElement = (
+        Array.isArray(children) ? children[0] : children
+      ) as {
         props?: { children?: unknown; className?: string };
       };
       const raw = codeElement?.props?.children;
       const code = typeof raw === "string" ? raw.replace(/\n$/, "") : "";
       const className = codeElement?.props?.className || "";
       const lang = /language-([a-zA-Z0-9_-]+)/.exec(className)?.[1];
-      if (code && (!lang || /^(text|txt|markdown|md)$/i.test(lang)) && looksLikeProse(code)) {
+      if (
+        code &&
+        (!lang || /^(text|txt|markdown|md)$/i.test(lang)) &&
+        looksLikeProse(code)
+      ) {
         return <MarkdownContent muted={muted}>{code}</MarkdownContent>;
       }
       return (
@@ -211,17 +284,29 @@ function buildComponents(muted: boolean): Components {
     },
     table: ({ children }) => (
       <div className="my-2.5 max-w-full overflow-x-auto rounded-lg border border-primary/[0.06]">
-        <table className="w-full min-w-0 border-collapse text-left text-sm">{children}</table>
+        <table className="w-full min-w-0 border-collapse text-left text-sm">
+          {children}
+        </table>
       </div>
     ),
-    thead: ({ children }) => <thead className="bg-codeblock/80 text-secondary">{children}</thead>,
+    thead: ({ children }) => (
+      <thead className="bg-codeblock/80 text-secondary">{children}</thead>
+    ),
     th: ({ children }) => (
-      <th className="border-b border-primary/[0.08] px-3 py-2 font-medium whitespace-nowrap">{children}</th>
+      <th className="border-b border-primary/[0.08] px-3 py-2 font-medium whitespace-nowrap">
+        {children}
+      </th>
     ),
     td: ({ children }) => (
-      <td className={`border-b border-primary/[0.05] px-3 py-2 align-top break-words ${ink}`}>{children}</td>
+      <td
+        className={`border-b border-primary/[0.05] px-3 py-2 align-top break-words ${ink}`}
+      >
+        {children}
+      </td>
     ),
-    tr: ({ children }) => <tr className="last:[&>td]:border-b-0">{children}</tr>,
+    tr: ({ children }) => (
+      <tr className="last:[&>td]:border-b-0">{children}</tr>
+    ),
   };
 }
 
@@ -312,10 +397,18 @@ export function ThinkingTrace({
           className={`size-3.5 shrink-0 transition-transform duration-150 ${open ? "rotate-90" : ""}`}
           aria-hidden
         />
-        <span className={live ? "animate-pulse" : undefined}>{thoughtLabel(live, elapsedMs)}</span>
+        <span className={live ? "animate-pulse" : undefined}>
+          {thoughtLabel(live, elapsedMs)}
+        </span>
       </button>
-      <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-        <div className="min-h-0 overflow-hidden" inert={open ? undefined : true} aria-hidden={open ? undefined : true}>
+      <div
+        className={`grid transition-[grid-template-rows] duration-200 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+      >
+        <div
+          className="min-h-0 overflow-hidden"
+          inert={open ? undefined : true}
+          aria-hidden={open ? undefined : true}
+        >
           <div
             ref={bodyRef}
             className="mt-2 max-h-40 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain border-l border-primary/15 pl-3"

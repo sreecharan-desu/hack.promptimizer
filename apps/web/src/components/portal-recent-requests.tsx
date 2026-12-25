@@ -7,7 +7,13 @@ import { RecentRequestRows } from "./portal-request-rows";
 const PAGE_SIZE = 12;
 
 type TierFilter = "all" | "economy" | "standard" | "frontier";
-type FlagFilter = "all" | "cache" | "similar" | "escalated" | "gate_fail" | "miss";
+type FlagFilter =
+  | "all"
+  | "cache"
+  | "similar"
+  | "escalated"
+  | "gate_fail"
+  | "miss";
 
 function matchesFlag(row: UsageEvent, flag: FlagFilter) {
   if (flag === "all") return true;
@@ -36,7 +42,8 @@ export function RecentRequestsPanel({ rows }: { rows: UsageEvent[] }) {
       if (tier !== "all" && row.tier !== tier) return false;
       if (!matchesFlag(row, flag)) return false;
       if (q) {
-        const hay = `${row.model} ${row.prompt ?? ""} ${row.tier}`.toLowerCase();
+        const hay =
+          `${row.model} ${row.prompt ?? ""} ${row.tier}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -45,7 +52,10 @@ export function RecentRequestsPanel({ rows }: { rows: UsageEvent[] }) {
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
-  const slice = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const slice = filtered.slice(
+    safePage * PAGE_SIZE,
+    safePage * PAGE_SIZE + PAGE_SIZE,
+  );
   const from = filtered.length === 0 ? 0 : safePage * PAGE_SIZE + 1;
   const to = Math.min(filtered.length, (safePage + 1) * PAGE_SIZE);
 
@@ -56,7 +66,9 @@ export function RecentRequestsPanel({ rows }: { rows: UsageEvent[] }) {
       <div className="border-b border-primary/[0.06] bg-card px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Recent requests</p>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+              Recent requests
+            </p>
             <p className="mt-0.5 text-xs text-secondary/80">
               Click a row to open prompt, routing, and cost detail
             </p>
@@ -139,7 +151,9 @@ export function RecentRequestsPanel({ rows }: { rows: UsageEvent[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className="px-4 py-10 text-center text-sm text-secondary">No requests match these filters.</p>
+        <p className="px-4 py-10 text-center text-sm text-secondary">
+          No requests match these filters.
+        </p>
       ) : (
         <>
           <div className="overflow-x-auto">
@@ -168,7 +182,9 @@ export function RecentRequestsPanel({ rows }: { rows: UsageEvent[] }) {
                 type="button"
                 disabled={safePage <= 0}
                 className="h-8 rounded-lg border border-primary/10 px-3 text-sm text-primary transition-colors enabled:hover:bg-primary/[0.03] disabled:opacity-40"
-                onClick={() => setPage((p) => Math.max(0, Math.min(p, pageCount - 1) - 1))}
+                onClick={() =>
+                  setPage((p) => Math.max(0, Math.min(p, pageCount - 1) - 1))
+                }
               >
                 Previous
               </button>
@@ -179,7 +195,11 @@ export function RecentRequestsPanel({ rows }: { rows: UsageEvent[] }) {
                 type="button"
                 disabled={safePage >= pageCount - 1}
                 className="h-8 rounded-lg border border-primary/10 px-3 text-sm text-primary transition-colors enabled:hover:bg-primary/[0.03] disabled:opacity-40"
-                onClick={() => setPage((p) => Math.min(pageCount - 1, Math.min(p, pageCount - 1) + 1))}
+                onClick={() =>
+                  setPage((p) =>
+                    Math.min(pageCount - 1, Math.min(p, pageCount - 1) + 1),
+                  )
+                }
               >
                 Next
               </button>

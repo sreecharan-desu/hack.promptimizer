@@ -5,7 +5,8 @@ type Bucket = { count: number; reset: number };
 const memory = new Map<string, Bucket>();
 
 function windowMs(kind: "auth" | "chat" | "connect" | "judge") {
-  if (kind === "judge") return Number(process.env.RATE_LIMIT_JUDGE_WINDOW_MS ?? 3_600_000);
+  if (kind === "judge")
+    return Number(process.env.RATE_LIMIT_JUDGE_WINDOW_MS ?? 3_600_000);
   return Number(process.env.RATE_LIMIT_WINDOW_MS ?? 60_000);
 }
 
@@ -17,13 +18,18 @@ function limitFor(kind: "auth" | "chat" | "connect" | "judge") {
 }
 
 function blocked(reset: number) {
-  return new Response(JSON.stringify({ detail: "Rate limit exceeded. Try again shortly." }), {
-    status: 429,
-    headers: {
-      "content-type": "application/json",
-      "retry-after": String(Math.max(1, Math.ceil((reset - Date.now()) / 1000))),
+  return new Response(
+    JSON.stringify({ detail: "Rate limit exceeded. Try again shortly." }),
+    {
+      status: 429,
+      headers: {
+        "content-type": "application/json",
+        "retry-after": String(
+          Math.max(1, Math.ceil((reset - Date.now()) / 1000)),
+        ),
+      },
     },
-  });
+  );
 }
 
 /**
@@ -49,9 +55,12 @@ export async function rateLimit(
       const body = (await incr.json()) as { result?: number };
       const count = Number(body.result ?? 0);
       if (count === 1) {
-        await fetch(`${url}/pexpire/${encodeURIComponent(bucketKey)}/${window}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        await fetch(
+          `${url}/pexpire/${encodeURIComponent(bucketKey)}/${window}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
       }
       if (count > limit) {
         return blocked(now + window);
@@ -77,7 +86,10 @@ export function clientIp(request: Request): string {
   // Vercel overwrites this header, so a client cannot prepend a fake address.
   const platform = request.headers.get("x-vercel-forwarded-for");
   if (platform) {
-    const ip = platform.split(",").map((part) => part.trim()).find(Boolean);
+    const ip = platform
+      .split(",")
+      .map((part) => part.trim())
+      .find(Boolean);
     if (ip) return ip;
   }
   if (process.env.VERCEL) {

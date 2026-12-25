@@ -109,9 +109,7 @@ def _attempt_cost(
 ) -> float:
     usage = payload.get("usage") or {}
     prompt_tokens = int(usage.get("prompt_tokens") or estimate_tokens(str(messages)))
-    completion_tokens = int(
-        usage.get("completion_tokens") or estimate_tokens(_content(payload))
-    )
+    completion_tokens = int(usage.get("completion_tokens") or estimate_tokens(_content(payload)))
     return compute_cost(
         routed=routed,
         baseline=baseline,
@@ -236,9 +234,9 @@ async def route_chat(
                     difficulty=classification.complexity,
                     threshold=get_settings().quality_escalate_threshold,
                 )
-                should_escalate = looks_degraded(
-                    text, classification.complexity
-                ) or quality_probe.degraded
+                should_escalate = (
+                    looks_degraded(text, classification.complexity) or quality_probe.degraded
+                )
                 if should_escalate:
                     first_cost = _attempt_cost(
                         routed, baseline, provider_payload, outbound_messages, 0

@@ -18,19 +18,37 @@ describe("assertPublicProviderUrl", () => {
     const normalized = await assertPublicProviderUrl(
       "HTTPS://API.Example.COM/OpenAI/v1/ChatCompletions?Route=KeepCase",
     );
-    assert.equal(normalized, "https://api.example.com/OpenAI/v1/ChatCompletions?Route=KeepCase");
+    assert.equal(
+      normalized,
+      "https://api.example.com/OpenAI/v1/ChatCompletions?Route=KeepCase",
+    );
   });
 
   it("still allows a public https provider URL", async () => {
-    assert.equal(await assertPublicProviderUrl("https://api.openai.com/v1"), "https://api.openai.com/v1");
+    assert.equal(
+      await assertPublicProviderUrl("https://api.openai.com/v1"),
+      "https://api.openai.com/v1",
+    );
   });
 
   it("still blocks private, metadata, and non-https provider URLs", async () => {
     env.NODE_ENV = "production";
-    await assert.rejects(() => assertPublicProviderUrl("http://api.openai.com/v1"), /https/);
-    await assert.rejects(() => assertPublicProviderUrl("https://localhost/v1"), /public https host/);
-    await assert.rejects(() => assertPublicProviderUrl("https://127.0.0.1/v1"), /public https host/);
-    await assert.rejects(() => assertPublicProviderUrl("https://10.0.0.5/v1"), /public https host/);
+    await assert.rejects(
+      () => assertPublicProviderUrl("http://api.openai.com/v1"),
+      /https/,
+    );
+    await assert.rejects(
+      () => assertPublicProviderUrl("https://localhost/v1"),
+      /public https host/,
+    );
+    await assert.rejects(
+      () => assertPublicProviderUrl("https://127.0.0.1/v1"),
+      /public https host/,
+    );
+    await assert.rejects(
+      () => assertPublicProviderUrl("https://10.0.0.5/v1"),
+      /public https host/,
+    );
     await assert.rejects(
       () => assertPublicProviderUrl("https://metadata.google.internal/"),
       /public https host/,
@@ -41,29 +59,46 @@ describe("assertPublicProviderUrl", () => {
     const seen: string[] = [];
     (globalThis as any).fetch = async (url: unknown) => {
       seen.push(String(url));
-      return new Response(JSON.stringify({ object: "list", data: [{ id: "fake-mini" }] }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ object: "list", data: [{ id: "fake-mini" }] }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
     };
     const sid = `sess_path_${Date.now()}`;
-    await createByokSession({ base_url: "https://Fake.Provider.Test/OpenAI/v1", api_key: "k" }, sid);
+    await createByokSession(
+      { base_url: "https://Fake.Provider.Test/OpenAI/v1", api_key: "k" },
+      sid,
+    );
     assert.deepEqual(seen, ["https://fake.provider.test/OpenAI/v1/models"]);
   });
 
   it("keeps path-case-distinct provider URLs as separate connections", async () => {
     (globalThis as any).fetch = async () =>
-      new Response(JSON.stringify({ object: "list", data: [{ id: "fake-mini" }] }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
+      new Response(
+        JSON.stringify({ object: "list", data: [{ id: "fake-mini" }] }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
     const sid = `sess_case_${Date.now()}`;
     await createByokSession(
-      { base_url: "HTTPS://Fake.Provider.Test/OpenAI/v1?Route=KeepCase#FragKeep", api_key: "k1" },
+      {
+        base_url:
+          "HTTPS://Fake.Provider.Test/OpenAI/v1?Route=KeepCase#FragKeep",
+        api_key: "k1",
+      },
       sid,
     );
     await createByokSession(
-      { base_url: "https://fake.provider.test/openai/v1?Route=KeepCase#FragKeep", api_key: "k2" },
+      {
+        base_url:
+          "https://fake.provider.test/openai/v1?Route=KeepCase#FragKeep",
+        api_key: "k2",
+      },
       sid,
     );
     const stored = await getSession(sid);
@@ -73,7 +108,9 @@ describe("assertPublicProviderUrl", () => {
       "https://fake.provider.test/openai/v1?Route=KeepCase#FragKeep",
     ]);
     assert.equal(
-      canonicalProviderUrl("HTTPS://Fake.Provider.Test/OpenAI/v1?Route=KeepCase#FragKeep"),
+      canonicalProviderUrl(
+        "HTTPS://Fake.Provider.Test/OpenAI/v1?Route=KeepCase#FragKeep",
+      ),
       "https://fake.provider.test/OpenAI/v1?Route=KeepCase#FragKeep",
     );
     assert.notEqual(

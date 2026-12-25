@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { DOCS_HOST, DOCS_MIRROR_HOST, SITE_HOST, SITE_URL } from "@/lib/site";
 
 function hostname(request: NextRequest) {
-  return (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
+  return (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    ""
+  )
     .split(",")[0]
     ?.trim()
     .replace(/:\d+$/, "")
@@ -10,7 +14,11 @@ function hostname(request: NextRequest) {
 }
 
 function isDocsHost(host: string) {
-  return host === DOCS_HOST || host === DOCS_MIRROR_HOST || host === `docs.${SITE_HOST.replace(/^www\./, "")}`;
+  return (
+    host === DOCS_HOST ||
+    host === DOCS_MIRROR_HOST ||
+    host === `docs.${SITE_HOST.replace(/^www\./, "")}`
+  );
 }
 
 function isMainHost(host: string) {
@@ -50,7 +58,10 @@ export function middleware(request: NextRequest) {
       pathname.startsWith("/forgot-password") ||
       pathname.startsWith("/reset-password")
     ) {
-      return NextResponse.redirect(new URL(`${SITE_URL}${pathname}${search}`), 308);
+      return NextResponse.redirect(
+        new URL(`${SITE_URL}${pathname}${search}`),
+        308,
+      );
     }
 
     return NextResponse.next();
@@ -65,7 +76,10 @@ export function middleware(request: NextRequest) {
     if (host === "localhost" || host.startsWith("127.0.0.1")) {
       return NextResponse.next();
     }
-    return NextResponse.redirect(new URL(`https://${DOCS_HOST}${pathname}${search}`), 308);
+    return NextResponse.redirect(
+      new URL(`https://${DOCS_HOST}${pathname}${search}`),
+      308,
+    );
   }
 
   return NextResponse.next();

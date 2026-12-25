@@ -13,4 +13,4 @@ Production routing primitives for the Next.js gateway.
 | `router.ts` | Cheapest qualifying model (`quality_profile`) |
 | `optimizer.test.ts` | Unit tests (`npm test` in this package) |
 
-Wired from [`../engine.ts`](../engine.ts). Conceptual origin: `references/llm-cost-optimizer/`.
+Wired from [`../engine.ts`](../engine.ts).

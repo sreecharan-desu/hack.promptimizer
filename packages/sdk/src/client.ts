@@ -29,13 +29,19 @@ export class Promptimizer {
   private readonly fetcher: typeof fetch;
 
   constructor(options: PromptimizerOptions = {}) {
-    this.gatewayURL = (options.gatewayURL ?? options.baseURL ?? DEFAULT_GATEWAY).replace(/\/$/, "");
+    this.gatewayURL = (
+      options.gatewayURL ??
+      options.baseURL ??
+      DEFAULT_GATEWAY
+    ).replace(/\/$/, "");
     this.sessionId = options.sessionId;
     this.apiKey = options.apiKey;
     this.fetcher = options.fetch ?? fetch;
   }
 
-  static async connect(options: ConnectOptions & { gatewayURL?: string }): Promise<{
+  static async connect(
+    options: ConnectOptions & { gatewayURL?: string },
+  ): Promise<{
     client: Promptimizer;
     session: Session;
   }> {
@@ -63,9 +69,10 @@ export class Promptimizer {
   }
 
   async providers() {
-    return this.request<{ object: string; data: Array<{ id: string; label: string; base_url: string; env: string }> }>(
-      "/v1/providers",
-    );
+    return this.request<{
+      object: string;
+      data: Array<{ id: string; label: string; base_url: string; env: string }>;
+    }>("/v1/providers");
   }
 
   async savings(): Promise<SavingsSummary> {
@@ -77,9 +84,11 @@ export class Promptimizer {
   }
 
   async models() {
-    return this.request<{ object: string; data: Session["models"]; baseline_model: string | null }>(
-      "/v1/models",
-    );
+    return this.request<{
+      object: string;
+      data: Session["models"];
+      baseline_model: string | null;
+    }>("/v1/models");
   }
 
   async updateFleet(body: {
@@ -87,11 +96,20 @@ export class Promptimizer {
     selected?: Record<string, boolean>;
     baseline_model?: string;
   }): Promise<Session> {
-    return this.request("/v1/models", { method: "PATCH", body: JSON.stringify(body) });
+    return this.request("/v1/models", {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
   }
 
-  async classify(input: { messages?: ChatCompletionRequest["messages"]; prompt?: string }) {
-    return this.request("/v1/classify", { method: "POST", body: JSON.stringify(input) });
+  async classify(input: {
+    messages?: ChatCompletionRequest["messages"];
+    prompt?: string;
+  }) {
+    return this.request("/v1/classify", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
   }
 
   async benchmark(compareAlwaysFrontier = true) {
@@ -103,11 +121,14 @@ export class Promptimizer {
 
   readonly chat = {
     completions: {
-      create: (request: ChatCompletionRequest) => this.createChatCompletion(request),
+      create: (request: ChatCompletionRequest) =>
+        this.createChatCompletion(request),
     },
   };
 
-  async createChatCompletion(request: ChatCompletionRequest): Promise<ChatCompletion> {
+  async createChatCompletion(
+    request: ChatCompletionRequest,
+  ): Promise<ChatCompletion> {
     return this.request("/v1/chat/completions", {
       method: "POST",
       body: JSON.stringify(request),
@@ -123,7 +144,10 @@ export class Promptimizer {
       headers.set("X-Promptimizer-Session", this.sessionId);
       headers.set("Authorization", `Bearer ${this.sessionId}`);
     }
-    const response = await this.fetcher(`${this.gatewayURL}${path}`, { ...init, headers });
+    const response = await this.fetcher(`${this.gatewayURL}${path}`, {
+      ...init,
+      headers,
+    });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const detail =

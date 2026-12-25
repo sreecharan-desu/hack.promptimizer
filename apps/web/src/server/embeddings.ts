@@ -20,7 +20,9 @@ export function embeddingApiKey() {
 }
 
 export function embeddingBaseURL() {
-  return process.env.EMBEDDING_BASE_URL?.trim().replace(/\/$/, "") || NVIDIA_BASE;
+  return (
+    process.env.EMBEDDING_BASE_URL?.trim().replace(/\/$/, "") || NVIDIA_BASE
+  );
 }
 
 export function embeddingModel() {
@@ -37,7 +39,10 @@ export function embeddingDim() {
   return embeddingBackend() === "nvidia" ? NVIDIA_EMBED_DIM : LOCAL_EMBED_DIM;
 }
 
-export async function embedQuery(text: string, localEmbed: (t: string) => number[]): Promise<number[]> {
+export async function embedQuery(
+  text: string,
+  localEmbed: (t: string) => number[],
+): Promise<number[]> {
   const trimmed = text.trim();
   if (!trimmed) return new Array(embeddingDim()).fill(0);
 
@@ -60,7 +65,9 @@ export async function embedQuery(text: string, localEmbed: (t: string) => number
 
   if (!response.ok) {
     const detail = await response.text().catch(() => response.statusText);
-    throw new Error(`Embedding failed (${response.status}): ${detail.slice(0, 300)}`);
+    throw new Error(
+      `Embedding failed (${response.status}): ${detail.slice(0, 300)}`,
+    );
   }
 
   const data = (await response.json()) as {

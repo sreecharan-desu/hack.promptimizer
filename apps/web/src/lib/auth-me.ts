@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 
 export type AuthMe = {
-  user: { id?: string; name: string; email: string; avatarUrl?: string | null } | null;
+  user: {
+    id?: string;
+    name: string;
+    email: string;
+    avatarUrl?: string | null;
+  } | null;
   configured: boolean;
 };
 

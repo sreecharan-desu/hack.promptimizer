@@ -59,19 +59,37 @@ function connectPayload(body: {
   base_url?: string;
   api_key?: string;
 }) {
-  if (body.mode === "mock" || body.provider === "simulator" || body.provider === "mock") {
-    throw Object.assign(new Error("Simulator mode was removed. Connect a real OpenAI-compatible provider."), {
-      status: 400,
-    });
+  if (
+    body.mode === "mock" ||
+    body.provider === "simulator" ||
+    body.provider === "mock"
+  ) {
+    throw Object.assign(
+      new Error(
+        "Simulator mode was removed. Connect a real OpenAI-compatible provider.",
+      ),
+      {
+        status: 400,
+      },
+    );
   }
-  const { baseURL, provider } = resolveBaseURL({ provider: body.provider, baseURL: body.base_url });
+  const { baseURL, provider } = resolveBaseURL({
+    provider: body.provider,
+    baseURL: body.base_url,
+  });
   if (!baseURL) {
-    throw Object.assign(new Error("Unknown provider. Pass base_url for a custom OpenAI-compatible /v1."), {
-      status: 400,
-    });
+    throw Object.assign(
+      new Error(
+        "Unknown provider. Pass base_url for a custom OpenAI-compatible /v1.",
+      ),
+      {
+        status: 400,
+      },
+    );
   }
   let apiKey = body.api_key?.trim() ?? "";
-  if (!apiKey) throw Object.assign(new Error("api_key is required."), { status: 400 });
+  if (!apiKey)
+    throw Object.assign(new Error("api_key is required."), { status: 400 });
   return {
     mode: "byok" as const,
     label: body.label || provider?.label || "BYOK",
@@ -83,7 +101,9 @@ function connectPayload(body: {
 
 const MAX_CLASSIFY_CHARS = 100_000;
 
-function promptFromBody(body: { messages?: Array<{ role?: string; content?: unknown }> }) {
+function promptFromBody(body: {
+  messages?: Array<{ role?: string; content?: unknown }>;
+}) {
   const messages = Array.isArray(body.messages) ? body.messages : [];
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const m = messages[i];
@@ -93,7 +113,8 @@ function promptFromBody(body: { messages?: Array<{ role?: string; content?: unkn
       return m.content
         .map((part) => {
           if (typeof part === "string") return part;
-          if (part && typeof part === "object" && "text" in part) return String((part as { text: unknown }).text ?? "");
+          if (part && typeof part === "object" && "text" in part)
+            return String((part as { text: unknown }).text ?? "");
           return "";
         })
         .filter(Boolean)
@@ -107,11 +128,17 @@ function promptFromBody(body: { messages?: Array<{ role?: string; content?: unkn
 }
 
 async function resolve(request: NextRequest) {
-  const token = bearer(request) || request.headers.get("x-promptimizer-session")?.trim();
+  const token =
+    bearer(request) || request.headers.get("x-promptimizer-session")?.trim();
   if (token?.startsWith("pmz_")) {
     const user = await userFromApiKey(token);
     if (!user) {
-      return { error: NextResponse.json({ detail: "Invalid API key." }, { status: 401 }) };
+      return {
+        error: NextResponse.json(
+          { detail: "Invalid API key." },
+          { status: 401 },
+        ),
+      };
     }
     return { user, session: await sessionForUser(user.id) };
   }
@@ -124,7 +151,8 @@ async function resolve(request: NextRequest) {
     if (claimedUser) {
       // acct_<userId> is predictable. It is not a credential.
       const user = authConfigured() ? await getCurrentUser() : null;
-      if (!user || user.id !== claimedUser) return { user: null, session: null };
+      if (!user || user.id !== claimedUser)
+        return { user: null, session: null };
       return { user, session: await sessionForUser(user.id) };
     }
     const session = await getSession(token);
@@ -145,12 +173,22 @@ async function handle(request: NextRequest, path: string[]) {
     const target = `${url.replace(/\/$/, "")}/v1/${joined}${request.nextUrl.search}`;
     const headers = new Headers(request.headers);
     headers.delete("host");
-    const body = request.method === "GET" || request.method === "DELETE" ? undefined : await request.text();
-    const upstream = await fetch(target, { method: request.method, headers, body });
+    const body =
+      request.method === "GET" || request.method === "DELETE"
+        ? undefined
+        : await request.text();
+    const upstream = await fetch(target, {
+      method: request.method,
+      headers,
+      body,
+    });
     const text = await upstream.text();
     return new NextResponse(text, {
       status: upstream.status,
-      headers: { "content-type": upstream.headers.get("content-type") ?? "application/json" },
+      headers: {
+        "content-type":
+          upstream.headers.get("content-type") ?? "application/json",
+      },
     });
   }
 
@@ -170,7 +208,10 @@ async function handle(request: NextRequest, path: string[]) {
       const allowAnon = (process.env.ALLOW_ANON_CONNECT ?? "").trim() === "1";
       if (!ownerId && !allowAnon) {
         return NextResponse.json(
-          { detail: "Sign in or pass a Promptimizer API key to connect a provider." },
+          {
+            detail:
+              "Sign in or pass a Promptimizer API key to connect a provider.",
+          },
           { status: 401 },
         );
       }
@@ -192,13 +233,21 @@ async function handle(request: NextRequest, path: string[]) {
       const limited = await rateLimit("connect", clientIp(request));
       if (limited) return limited;
       const body = await request.json().catch(() => ({}));
-      const needle = String(body.provider ?? body.id ?? body.host ?? body.base_url ?? "").trim();
+      const needle = String(
+        body.provider ?? body.id ?? body.host ?? body.base_url ?? "",
+      ).trim();
       const actor = await resolve(request);
       if ("error" in actor && actor.error) return actor.error;
       if (!actor.session) {
-        return NextResponse.json({ detail: "Sign in or pass a Promptimizer API key." }, { status: 401 });
+        return NextResponse.json(
+          { detail: "Sign in or pass a Promptimizer API key." },
+          { status: 401 },
+        );
       }
-      const { session: published, removed } = await disconnectProvider(actor.session, needle);
+      const { session: published, removed } = await disconnectProvider(
+        actor.session,
+        needle,
+      );
       // Owner must be the account user id (usr_…) even when the auth cookie
       // expired: caches are keyed by user id, and the DB row for the removed
       // host must be deleted or a later rebuild resurrects it with stale slugs.
@@ -227,7 +276,10 @@ async function handle(request: NextRequest, path: string[]) {
           await persistMultiProviderSession(ownerId, live);
         }
       }
-      return NextResponse.json({ ...published, removed: { id: removed.id, label: removed.label } });
+      return NextResponse.json({
+        ...published,
+        removed: { id: removed.id, label: removed.label },
+      });
     }
 
     if (joined === "classify" && request.method === "POST") {
@@ -235,62 +287,99 @@ async function handle(request: NextRequest, path: string[]) {
       const prompt =
         body?.prompt ??
         (Array.isArray(body?.messages)
-          ? body.messages.map((m: { content?: unknown }) => (typeof m?.content === "string" ? m.content : "")).join("\n")
+          ? body.messages
+              .map((m: { content?: unknown }) =>
+                typeof m?.content === "string" ? m.content : "",
+              )
+              .join("\n")
           : "");
       if (typeof prompt !== "string" || !prompt.trim()) {
-        return NextResponse.json({ detail: "Provide messages or prompt." }, { status: 400 });
+        return NextResponse.json(
+          { detail: "Provide messages or prompt." },
+          { status: 400 },
+        );
       }
       if (prompt.length > MAX_CLASSIFY_CHARS) {
-        return NextResponse.json({ detail: "Prompt too long." }, { status: 413 });
+        return NextResponse.json(
+          { detail: "Prompt too long." },
+          { status: 413 },
+        );
       }
       return NextResponse.json(classifyText(prompt));
     }
 
     if (joined === "benchmark" && request.method === "GET") {
-      return NextResponse.json({ name: "Promptimizer Fixed Task Set", tasks: BENCHMARK });
+      return NextResponse.json({
+        name: "Promptimizer Fixed Task Set",
+        tasks: BENCHMARK,
+      });
     }
 
     const actor = await resolve(request);
     if ("error" in actor && actor.error) return actor.error;
     if (!actor.session) {
-      return NextResponse.json({ detail: "Sign in or pass a Promptimizer API key." }, { status: 401 });
+      return NextResponse.json(
+        { detail: "Sign in or pass a Promptimizer API key." },
+        { status: 401 },
+      );
     }
     const session = actor.session;
 
-    if (joined === "session" && request.method === "GET") return NextResponse.json(publicSession(session));
+    if (joined === "session" && request.method === "GET")
+      return NextResponse.json(publicSession(session));
     if (joined === "session" && request.method === "DELETE") {
-      const owner = actor.user?.id ?? userIdFromSessionId(session.id) ?? session.id;
+      const owner =
+        actor.user?.id ?? userIdFromSessionId(session.id) ?? session.id;
       await destroySession(session.id, owner);
       return NextResponse.json({ ok: true, cleared_cache: true });
     }
     if (joined === "models" && request.method === "GET") {
-      return NextResponse.json({ object: "list", data: session.models, baseline_model: session.baseline_model });
+      return NextResponse.json({
+        object: "list",
+        data: session.models,
+        baseline_model: session.baseline_model,
+      });
     }
     if (joined === "models" && request.method === "PATCH") {
       const next = patchFleet(session, await request.json());
       const patchOwnerId = actor.user?.id ?? userIdFromSessionId(session.id);
-      if (patchOwnerId && session.mode === "byok") await persistMultiProviderSession(patchOwnerId, session);
+      if (patchOwnerId && session.mode === "byok")
+        await persistMultiProviderSession(patchOwnerId, session);
       return NextResponse.json(next);
     }
     if (joined === "savings" && request.method === "GET") {
       if (!actor.user) {
-        return NextResponse.json({ detail: "Sign in or pass a Promptimizer API key." }, { status: 401 });
+        return NextResponse.json(
+          { detail: "Sign in or pass a Promptimizer API key." },
+          { status: 401 },
+        );
       }
       return NextResponse.json(await savingsForUser(actor.user.id));
     }
     if (joined === "chat/completions" && request.method === "POST") {
-      const limited = await rateLimit("chat", actor.user?.id ?? clientIp(request));
+      const limited = await rateLimit(
+        "chat",
+        actor.user?.id ?? clientIp(request),
+      );
       if (limited) return limited;
-      const profiles = actor.user ? await loadQualityProfiles(actor.user.id) : [];
+      const profiles = actor.user
+        ? await loadQualityProfiles(actor.user.id)
+        : [];
       const body = await request.json();
       if (!Array.isArray(body?.messages) || body.messages.length === 0) {
-        return NextResponse.json({ detail: "messages must be a non-empty array." }, { status: 400 });
+        return NextResponse.json(
+          { detail: "messages must be a non-empty array." },
+          { status: 400 },
+        );
       }
       // Cache keys must be stable per account regardless of cookie state —
       // otherwise disconnect's invalidation misses the real (user-id-scoped) caches.
-      const cacheOwner = actor.user?.id ?? userIdFromSessionId(session.id) ?? session.id;
+      const cacheOwner =
+        actor.user?.id ?? userIdFromSessionId(session.id) ?? session.id;
       if (body.stream) {
-        const record = async (result: Awaited<ReturnType<typeof routeChat>>) => {
+        const record = async (
+          result: Awaited<ReturnType<typeof routeChat>>,
+        ) => {
           if (!actor.user) return;
           const cost = result.usage.cost;
           const meta = result.promptimizer;
@@ -308,16 +397,22 @@ async function handle(request: NextRequest, path: string[]) {
               cache_hit: Boolean(meta.cache_hit),
               escalated: Boolean(meta.escalated),
               quality:
-                typeof meta.quality === "object" && meta.quality && "score" in meta.quality
+                typeof meta.quality === "object" &&
+                meta.quality &&
+                "score" in meta.quality
                   ? Number((meta.quality as { score: number }).score)
                   : null,
               semantic_hit: Boolean(meta.semantic_cache_hit),
               semantic_similarity:
-                meta.semantic_similarity == null ? null : Number(meta.semantic_similarity),
+                meta.semantic_similarity == null
+                  ? null
+                  : Number(meta.semantic_similarity),
               quality_gate: meta.quality_gate ? String(meta.quality_gate) : "",
               quality_audit: Boolean(meta.quality_audit),
               quality_audit_pass:
-                meta.quality_audit_pass == null ? null : Boolean(meta.quality_audit_pass),
+                meta.quality_audit_pass == null
+                  ? null
+                  : Boolean(meta.quality_audit_pass),
               prompt: promptFromBody(body),
               detail: usageDetailFromMeta(metaRec, cost),
             });
@@ -326,12 +421,20 @@ async function handle(request: NextRequest, path: string[]) {
               policy: String(meta.routing_policy ?? "bootstrap_heuristic"),
               selected_model: String(meta.initial_model ?? meta.model ?? ""),
               final_model: String(meta.final_model ?? meta.model ?? ""),
-              estimated_cost_usd: meta.estimated_cost_usd == null ? null : Number(meta.estimated_cost_usd),
+              estimated_cost_usd:
+                meta.estimated_cost_usd == null
+                  ? null
+                  : Number(meta.estimated_cost_usd),
               actual_cost_usd: cost.actual_usd,
-              estimated_quality: meta.estimated_quality == null ? null : Number(meta.estimated_quality),
+              estimated_quality:
+                meta.estimated_quality == null
+                  ? null
+                  : Number(meta.estimated_quality),
               cache_hit: Boolean(meta.cache_hit),
               escalated: Boolean(meta.escalated),
-              escalation_reason: meta.escalation_reason ? String(meta.escalation_reason) : null,
+              escalation_reason: meta.escalation_reason
+                ? String(meta.escalation_reason)
+                : null,
               rejected: meta.rejected,
               rationale: meta.rationale ? String(meta.rationale) : null,
             });
@@ -348,7 +451,10 @@ async function handle(request: NextRequest, path: string[]) {
         // Canonical SSE headers (Vercel AI SDK + Next.js Route Handler pattern).
         return sseResponse(stream);
       }
-      const result = await routeChat(session, body, { qualityProfiles: profiles, cacheOwner });
+      const result = await routeChat(session, body, {
+        qualityProfiles: profiles,
+        cacheOwner,
+      });
       if (actor.user) {
         const cost = result.usage.cost;
         const meta = result.promptimizer;
@@ -365,30 +471,47 @@ async function handle(request: NextRequest, path: string[]) {
               cache_hit: Boolean(meta.cache_hit),
               escalated: Boolean(meta.escalated),
               quality:
-                typeof meta.quality === "object" && meta.quality && "score" in meta.quality
+                typeof meta.quality === "object" &&
+                meta.quality &&
+                "score" in meta.quality
                   ? Number((meta.quality as { score: number }).score)
                   : null,
               semantic_hit: Boolean(meta.semantic_cache_hit),
               semantic_similarity:
-                meta.semantic_similarity == null ? null : Number(meta.semantic_similarity),
+                meta.semantic_similarity == null
+                  ? null
+                  : Number(meta.semantic_similarity),
               quality_gate: meta.quality_gate ? String(meta.quality_gate) : "",
               quality_audit: Boolean(meta.quality_audit),
               quality_audit_pass:
-                meta.quality_audit_pass == null ? null : Boolean(meta.quality_audit_pass),
+                meta.quality_audit_pass == null
+                  ? null
+                  : Boolean(meta.quality_audit_pass),
               prompt: promptFromBody(body),
-              detail: usageDetailFromMeta(meta as unknown as Record<string, unknown>, cost),
+              detail: usageDetailFromMeta(
+                meta as unknown as Record<string, unknown>,
+                cost,
+              ),
             });
             await recordRoutingEvent(actor.user.id, {
               request_id: String(meta.request_id ?? ""),
               policy: String(meta.routing_policy ?? "bootstrap_heuristic"),
               selected_model: String(meta.initial_model ?? meta.model ?? ""),
               final_model: String(meta.final_model ?? meta.model ?? ""),
-              estimated_cost_usd: meta.estimated_cost_usd == null ? null : Number(meta.estimated_cost_usd),
+              estimated_cost_usd:
+                meta.estimated_cost_usd == null
+                  ? null
+                  : Number(meta.estimated_cost_usd),
               actual_cost_usd: cost.actual_usd,
-              estimated_quality: meta.estimated_quality == null ? null : Number(meta.estimated_quality),
+              estimated_quality:
+                meta.estimated_quality == null
+                  ? null
+                  : Number(meta.estimated_quality),
               cache_hit: Boolean(meta.cache_hit),
               escalated: Boolean(meta.escalated),
-              escalation_reason: meta.escalation_reason ? String(meta.escalation_reason) : null,
+              escalation_reason: meta.escalation_reason
+                ? String(meta.escalation_reason)
+                : null,
               rejected: meta.rejected,
               rationale: meta.rationale ? String(meta.rationale) : null,
             });
@@ -401,10 +524,19 @@ async function handle(request: NextRequest, path: string[]) {
     }
     if (joined === "benchmark/run" && request.method === "POST") {
       const bench = await runBenchmark(session);
-      if (actor.user && Array.isArray(bench.quality_profiles) && bench.quality_profiles.length) {
+      if (
+        actor.user &&
+        Array.isArray(bench.quality_profiles) &&
+        bench.quality_profiles.length
+      ) {
         try {
-          await saveQualityProfiles(actor.user.id, bench.quality_profiles, bench.benchmark_id);
-          if (session.mode === "byok") await persistMultiProviderSession(actor.user.id, session);
+          await saveQualityProfiles(
+            actor.user.id,
+            bench.quality_profiles,
+            bench.benchmark_id,
+          );
+          if (session.mode === "byok")
+            await persistMultiProviderSession(actor.user.id, session);
         } catch {
           /* profile persistence is best-effort */
         }
@@ -415,30 +547,53 @@ async function handle(request: NextRequest, path: string[]) {
       const stats = session.stats;
       return NextResponse.json({
         session: publicSession(session),
-        saved_pct: stats.baseline_usd ? (stats.saved_usd / stats.baseline_usd) * 100 : 0,
+        saved_pct: stats.baseline_usd
+          ? (stats.saved_usd / stats.baseline_usd) * 100
+          : 0,
       });
     }
 
-    return NextResponse.json({ detail: `Unknown route /v1/${joined}` }, { status: 404 });
+    return NextResponse.json(
+      { detail: `Unknown route /v1/${joined}` },
+      { status: 404 },
+    );
   } catch (error) {
     if (error instanceof SyntaxError) {
-      return NextResponse.json({ detail: "Request body must be valid JSON." }, { status: 400 });
+      return NextResponse.json(
+        { detail: "Request body must be valid JSON." },
+        { status: 400 },
+      );
     }
-    const status = typeof error === "object" && error && "status" in error ? Number(error.status) : 500;
+    const status =
+      typeof error === "object" && error && "status" in error
+        ? Number(error.status)
+        : 500;
     const message = error instanceof Error ? error.message : "Internal error";
     return NextResponse.json({ detail: message }, { status: status || 500 });
   }
 }
 
-export async function GET(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+export async function GET(
+  request: NextRequest,
+  ctx: { params: Promise<{ path: string[] }> },
+) {
   return handle(request, (await ctx.params).path);
 }
-export async function POST(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+export async function POST(
+  request: NextRequest,
+  ctx: { params: Promise<{ path: string[] }> },
+) {
   return handle(request, (await ctx.params).path);
 }
-export async function PATCH(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+export async function PATCH(
+  request: NextRequest,
+  ctx: { params: Promise<{ path: string[] }> },
+) {
   return handle(request, (await ctx.params).path);
 }
-export async function DELETE(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+export async function DELETE(
+  request: NextRequest,
+  ctx: { params: Promise<{ path: string[] }> },
+) {
   return handle(request, (await ctx.params).path);
 }

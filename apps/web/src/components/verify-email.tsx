@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { AUTH_FIELD, AuthPanel } from "./auth-panel";
 
-export function VerifyEmail({ email, error }: { email?: string; error?: string }) {
+export function VerifyEmail({
+  email,
+  error,
+}: {
+  email?: string;
+  error?: string;
+}) {
   const [value, setValue] = useState(email ?? "");
   const [note, setNote] = useState<string | null>(
     error === "invalid" ? "This link is invalid or expired." : null,
@@ -22,7 +28,9 @@ export function VerifyEmail({ email, error }: { email?: string; error?: string }
         body: JSON.stringify({ email: value }),
       });
       const data = await response.json();
-      setNote(data.detail ?? "If that email needs verification, we sent a link.");
+      setNote(
+        data.detail ?? "If that email needs verification, we sent a link.",
+      );
     } finally {
       setBusy(false);
     }

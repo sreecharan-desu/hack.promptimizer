@@ -15,7 +15,11 @@ type RawModel = {
   supported_sampling_parameters?: string[] | Record<string, unknown>;
   input_modalities?: string[];
   output_modalities?: string[];
-  architecture?: { input_modalities?: string[]; output_modalities?: string[]; modality?: string };
+  architecture?: {
+    input_modalities?: string[];
+    output_modalities?: string[];
+    modality?: string;
+  };
   [key: string]: unknown;
 };
 
@@ -26,7 +30,8 @@ function asStringList(value: unknown): string[] {
 }
 
 function asPositiveInt(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value) && value > 0) return Math.round(value);
+  if (typeof value === "number" && Number.isFinite(value) && value > 0)
+    return Math.round(value);
   if (typeof value === "string") {
     const n = Number(value.trim());
     if (Number.isFinite(n) && n > 0) return Math.round(n);
@@ -35,7 +40,9 @@ function asPositiveInt(value: unknown): number | null {
 }
 
 /** Pull context window from common OpenAI-compatible / NIM shapes. */
-export function extractContextLength(raw: Record<string, unknown>): number | null {
+export function extractContextLength(
+  raw: Record<string, unknown>,
+): number | null {
   const direct =
     asPositiveInt(raw.context_length) ??
     asPositiveInt(raw.max_model_len) ??
@@ -44,7 +51,13 @@ export function extractContextLength(raw: Record<string, unknown>): number | nul
     asPositiveInt(raw.context_window);
   if (direct) return direct;
 
-  const nestedKeys = ["model_spec", "meta", "parameters", "info", "capabilities"] as const;
+  const nestedKeys = [
+    "model_spec",
+    "meta",
+    "parameters",
+    "info",
+    "capabilities",
+  ] as const;
   for (const key of nestedKeys) {
     const nest = raw[key];
     if (!nest || typeof nest !== "object") continue;
@@ -83,25 +96,42 @@ export function estimateContextLength(modelId: string): number {
 }
 
 /** Rough $/1M estimates by parameter class when catalog + provider omit rates. */
-export function estimatePricingPer1m(modelId: string): { input: number; output: number } {
+export function estimatePricingPer1m(modelId: string): {
+  input: number;
+  output: number;
+} {
   const id = modelId.toLowerCase();
-  if (/(opus|405b|ultra|frontier|o1(?!-mini)|o3(?!-mini))/.test(id)) return { input: 5, output: 15 };
-  if (/(70b|72b|90b|120b|123b|235b)/.test(id)) return { input: 0.6, output: 1.8 };
+  if (/(opus|405b|ultra|frontier|o1(?!-mini)|o3(?!-mini))/.test(id))
+    return { input: 5, output: 15 };
+  if (/(70b|72b|90b|120b|123b|235b)/.test(id))
+    return { input: 0.6, output: 1.8 };
   if (/(30b|32b|34b|40b|47b)/.test(id)) return { input: 0.4, output: 1.2 };
   if (/(13b|14b|15b|22b|27b)/.test(id)) return { input: 0.25, output: 0.75 };
   if (/(7b|8b|9b)/.test(id)) return { input: 0.12, output: 0.36 };
-  if (/(1b|2b|3b|4b|mini|nano|tiny|lite|small)/.test(id)) return { input: 0.05, output: 0.15 };
+  if (/(1b|2b|3b|4b|mini|nano|tiny|lite|small)/.test(id))
+    return { input: 0.05, output: 0.15 };
   return { input: 0.35, output: 1.05 };
 }
 
-export function normalizeModel(raw: RawModel, providerId: string, catalog?: { input?: number; output?: number } | null): ModelProfile {
+export function normalizeModel(
+  raw: RawModel,
+  providerId: string,
+  catalog?: { input?: number; output?: number } | null,
+): ModelProfile {
   const modelId = String(raw.id ?? raw.name ?? "");
   const fromProvider = pricingFromProviderMeta(raw as Record<string, unknown>);
   const fromCatalog =
     catalog && (catalog.input != null || catalog.output != null)
-      ? buildPricing({ prompt_per_1m: catalog.input ?? null, completion_per_1m: catalog.output ?? null })
+      ? buildPricing({
+          prompt_per_1m: catalog.input ?? null,
+          completion_per_1m: catalog.output ?? null,
+        })
       : null;
-  const pricing = fromProvider?.known ? fromProvider : fromCatalog?.known ? fromCatalog : fromProvider ?? fromCatalog;
+  const pricing = fromProvider?.known
+    ? fromProvider
+    : fromCatalog?.known
+      ? fromCatalog
+      : (fromProvider ?? fromCatalog);
 
   const features = asStringList(raw.supported_features);
   const sampling = asStringList(raw.supported_sampling_parameters);
@@ -117,7 +147,9 @@ export function normalizeModel(raw: RawModel, providerId: string, catalog?: { in
   if (!inputMods.length) inputMods = ["text"];
   if (!outputMods.length) outputMods = ["text"];
 
-  const contextFromProvider = extractContextLength(raw as Record<string, unknown>);
+  const contextFromProvider = extractContextLength(
+    raw as Record<string, unknown>,
+  );
 
   return {
     provider_id: providerId,
@@ -164,24 +196,39 @@ export function aggregateQualityProfiles(
 ): ModelQualityProfile[] {
   const byModel = new Map<
     string,
-    { overall: number[]; reasoning: number[]; coding: number[]; extraction: number[]; factual: number[] }
+    {
+      overall: number[];
+      reasoning: number[];
+      coding: number[];
+      extraction: number[];
+      factual: number[];
+    }
   >();
 
   for (const row of rows) {
     let bucket = byModel.get(row.model_id);
     if (!bucket) {
-      bucket = { overall: [], reasoning: [], coding: [], extraction: [], factual: [] };
+      bucket = {
+        overall: [],
+        reasoning: [],
+        coding: [],
+        extraction: [],
+        factual: [],
+      };
       byModel.set(row.model_id, bucket);
     }
     bucket.overall.push(row.score);
     const task = CATEGORY_TO_TASK[row.category.toLowerCase()] ?? "general";
-    if (task === "reasoning" || task === "debugging") bucket.reasoning.push(row.score);
-    if (task === "coding" || task === "debugging") bucket.coding.push(row.score);
+    if (task === "reasoning" || task === "debugging")
+      bucket.reasoning.push(row.score);
+    if (task === "coding" || task === "debugging")
+      bucket.coding.push(row.score);
     if (task === "extraction") bucket.extraction.push(row.score);
     if (task === "factual_qa") bucket.factual.push(row.score);
   }
 
-  const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+  const avg = (xs: number[]) =>
+    xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 
   return [...byModel.entries()].map(([model_id, b]) => {
     const overall = avg(b.overall);

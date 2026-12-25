@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Check, Terminal, FileCode2, Braces, FileText } from "lucide-react";
+import {
+  Copy,
+  Check,
+  Terminal,
+  FileCode2,
+  Braces,
+  FileText,
+} from "lucide-react";
 
 export interface CodeBlockProps {
   code: string;
@@ -151,7 +158,12 @@ function tokenizeLine(line: string, lang: string): Token[] {
     const rest = line.slice(i);
 
     // Comments
-    if (norm === "bash" || norm === "sh" || norm === "shell" || norm === "zsh") {
+    if (
+      norm === "bash" ||
+      norm === "sh" ||
+      norm === "shell" ||
+      norm === "zsh"
+    ) {
       if (rest.startsWith("#")) {
         tokens.push({ type: "comment", text: rest });
         break;
@@ -210,7 +222,10 @@ function tokenizeLine(line: string, lang: string): Token[] {
     }
 
     // Bash flags: -H, -d, -s, --key, --help
-    if ((norm === "bash" || norm === "sh" || norm === "shell") && rest.startsWith("-")) {
+    if (
+      (norm === "bash" || norm === "sh" || norm === "shell") &&
+      rest.startsWith("-")
+    ) {
       const flagMatch = rest.match(/^--?[a-zA-Z0-9_\-]+/);
       if (flagMatch) {
         tokens.push({ type: "flag", text: flagMatch[0] });
@@ -426,7 +441,10 @@ export function CodeBlock({ code, label, className = "" }: CodeBlockProps) {
               const lineNum = idx + 1;
 
               return (
-                <tr key={idx} className="group/line transition-colors duration-100 hover:bg-white/[0.03]">
+                <tr
+                  key={idx}
+                  className="group/line transition-colors duration-100 hover:bg-white/[0.03]"
+                >
                   {/* Line Number Gutter */}
                   <td className="w-10 select-none pr-4 text-right align-top font-mono text-[12px] text-[#858585]/60 transition-colors group-hover/line:text-zinc-400 border-r border-white/[0.06]">
                     {lineNum}

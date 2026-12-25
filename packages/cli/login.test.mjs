@@ -7,7 +7,10 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const cli = join(dirname(fileURLToPath(import.meta.url)), "bin/promptimizer.mjs");
+const cli = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "bin/promptimizer.mjs",
+);
 
 function listen(server) {
   return new Promise((resolve) => {
@@ -17,10 +20,14 @@ function listen(server) {
 
 function runLogin(env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [cli, "login", "--key", "pmz_live_test"], {
-      env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    const child = spawn(
+      process.execPath,
+      [cli, "login", "--key", "pmz_live_test"],
+      {
+        env,
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => {
@@ -56,7 +63,9 @@ test("login keeps an explicit local gateway local when no URL flag is passed", a
     assert.equal(hits[0].url, "/api/v1/session");
     assert.match(String(hits[0].host), /^127\.0\.0\.1:/);
     assert.doesNotMatch(result.stdout, /promptimizer\.site/);
-    const saved = JSON.parse(readFileSync(join(home, ".promptimizer", "config.json"), "utf8"));
+    const saved = JSON.parse(
+      readFileSync(join(home, ".promptimizer", "config.json"), "utf8"),
+    );
     assert.equal(saved.gatewayURL, localGateway);
   } finally {
     server.close();

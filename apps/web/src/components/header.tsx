@@ -23,7 +23,10 @@ export function Header() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
       <div className="site-nav relative mx-auto flex h-12 max-w-6xl items-center justify-between rounded-[1.15rem] px-3 sm:px-4">
-        <Link href={homeHref} className="flex items-center gap-2.5 text-primary">
+        <Link
+          href={homeHref}
+          className="flex items-center gap-2.5 text-primary"
+        >
           <Mark className="h-8 w-8" />
           <span className="font-display text-[16px] font-bold tracking-tight text-primary">
             Promptimizer
@@ -62,7 +65,11 @@ export function Header() {
           <div className="site-nav absolute left-0 right-0 top-[calc(100%+0.5rem)] rounded-[1.15rem] p-2.5 lg:hidden">
             <div className="flex flex-col gap-0.5">
               {loggedIn ? (
-                <Link href="/console" onClick={() => setOpen(false)} className="nav-link">
+                <Link
+                  href="/console"
+                  onClick={() => setOpen(false)}
+                  className="nav-link"
+                >
                   Console
                 </Link>
               ) : null}

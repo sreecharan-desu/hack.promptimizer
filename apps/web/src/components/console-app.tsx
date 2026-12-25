@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PROVIDERS } from "promptimizer";
-import { api, clearSessionId, readSessionId, writeSessionId, type Session } from "@/lib/api";
+import {
+  api,
+  clearSessionId,
+  readSessionId,
+  writeSessionId,
+  type Session,
+} from "@/lib/api";
 import {
   clearConsoleCache,
   fleetKey,
@@ -12,7 +18,12 @@ import {
 } from "@/lib/console-cache";
 import { AppDock } from "./app-dock";
 import { EmptyFleetSpot, KeySpot } from "./console-spots";
-import { MarkdownContent, prepareAnswerMarkdown, splitReasoning, ThinkingTrace } from "./markdown-content";
+import {
+  MarkdownContent,
+  prepareAnswerMarkdown,
+  splitReasoning,
+  ThinkingTrace,
+} from "./markdown-content";
 import { Donut, Meter, Pill, usd } from "./metrics";
 import { ModelIcon, ProviderIcon } from "./provider-icon";
 
@@ -29,7 +40,11 @@ const HOSTS = [
 const EXAMPLES = [
   { label: "Factual", prompt: "What is the capital of France?" },
   { label: "Math", prompt: "What is 17 * 24?" },
-  { label: "Hard", prompt: "Design a rate limiter for 1 million QPS across 50 regions. Discuss Redis and failure modes." },
+  {
+    label: "Hard",
+    prompt:
+      "Design a rate limiter for 1 million QPS across 50 regions. Discuss Redis and failure modes.",
+  },
 ];
 
 const TABS = [
@@ -46,7 +61,12 @@ type Bench = Awaited<ReturnType<typeof api.benchmark>>;
 
 export function ConsoleApp({ initialTab }: { initialTab?: string }) {
   const [tab, setTab] = useState<Tab>(() => {
-    if (initialTab && (initialTab === "connect" || initialTab === "fleet" || initialTab === "play")) {
+    if (
+      initialTab &&
+      (initialTab === "connect" ||
+        initialTab === "fleet" ||
+        initialTab === "play")
+    ) {
       return initialTab;
     }
     return "connect";
@@ -59,7 +79,9 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [prompt, setPrompt] = useState(EXAMPLES[0].prompt);
-  const [completion, setCompletion] = useState<Record<string, unknown> | null>(null);
+  const [completion, setCompletion] = useState<Record<string, unknown> | null>(
+    null,
+  );
   const [escalation, setEscalation] = useState<string | null>(null);
   const [bench, setBench] = useState<Bench | null>(null);
   const [benchCachedAt, setBenchCachedAt] = useState<number | null>(null);
@@ -68,7 +90,12 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
   const hosts = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return HOSTS;
-    return HOSTS.filter((h) => h.label.toLowerCase().includes(q) || h.id.includes(q) || h.base_url.toLowerCase().includes(q));
+    return HOSTS.filter(
+      (h) =>
+        h.label.toLowerCase().includes(q) ||
+        h.id.includes(q) ||
+        h.base_url.toLowerCase().includes(q),
+    );
   }, [query]);
 
   function persist(next: {
@@ -100,7 +127,12 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
   }
 
   useEffect(() => {
-    if (initialTab && (initialTab === "connect" || initialTab === "fleet" || initialTab === "play")) {
+    if (
+      initialTab &&
+      (initialTab === "connect" ||
+        initialTab === "fleet" ||
+        initialTab === "play")
+    ) {
       setTab(initialTab);
     }
   }, [initialTab]);
@@ -116,10 +148,17 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
           if (cached.bench) setBench(cached.bench as Bench);
           if (cached.completion) setCompletion(cached.completion);
           if (cached.prompt) setPrompt(cached.prompt);
-          if (cached.benchAt) setBenchCachedAt(cached.bench ? cached.benchAt : null);
-          const restoredTab = TABS.some(([id]) => id === cached.tab) ? (cached.tab as Tab) : "fleet";
+          if (cached.benchAt)
+            setBenchCachedAt(cached.bench ? cached.benchAt : null);
+          const restoredTab = TABS.some(([id]) => id === cached.tab)
+            ? (cached.tab as Tab)
+            : "fleet";
           if (!initialTab || !TABS.some(([id]) => id === initialTab)) {
-            setTab(restoredTab === "connect" && s.models.length ? "fleet" : restoredTab);
+            setTab(
+              restoredTab === "connect" && s.models.length
+                ? "fleet"
+                : restoredTab,
+            );
           }
         } else if (!initialTab) {
           setTab("fleet");
@@ -216,29 +255,39 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
       choices: [{ message: { role: "assistant", content: "" } }],
     });
     try {
-      const result = await api.chatStream([{ role: "user", content: prompt }], "auto", {
-        onDelta: (fullText) => {
-          setCompletion((prev) => ({
-            ...(prev ?? {}),
-            choices: [{ message: { role: "assistant", content: fullText } }],
-          }));
+      const result = await api.chatStream(
+        [{ role: "user", content: prompt }],
+        "auto",
+        {
+          onDelta: (fullText) => {
+            setCompletion((prev) => ({
+              ...(prev ?? {}),
+              choices: [{ message: { role: "assistant", content: fullText } }],
+            }));
+          },
+          onEvent: (event) => {
+            if (event.type === "escalation") {
+              setEscalation(
+                `Quality gate failed — escalating to ${String(event.to_model ?? "a stronger model")}`,
+              );
+            }
+          },
         },
-        onEvent: (event) => {
-          if (event.type === "escalation") {
-            setEscalation(
-              `Quality gate failed — escalating to ${String(event.to_model ?? "a stronger model")}`,
-            );
-          }
-        },
-      });
+      );
       const resultText = String(
-        (result.choices as Array<{ message?: { content?: string } }> | undefined)?.[0]?.message
-          ?.content ?? "",
+        (
+          result.choices as
+            | Array<{ message?: { content?: string } }>
+            | undefined
+        )?.[0]?.message?.content ?? "",
       );
       setCompletion((prev) => {
         const prevText = String(
-          (prev?.choices as Array<{ message?: { content?: string } }> | undefined)?.[0]?.message
-            ?.content ?? "",
+          (
+            prev?.choices as
+              | Array<{ message?: { content?: string } }>
+              | undefined
+          )?.[0]?.message?.content ?? "",
         );
         // Never clobber a visible streamed answer with an empty final payload.
         if (!resultText.trim() && prevText.trim()) {
@@ -255,9 +304,13 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
   }
 
   const meta = completion?.promptimizer as Record<string, unknown> | undefined;
-  const usage = completion?.usage as { cost?: Record<string, number> } | undefined;
+  const usage = completion?.usage as
+    | { cost?: Record<string, number> }
+    | undefined;
   const answer = useMemo(() => {
-    const choices = completion?.choices as Array<{ message?: { content?: string } }> | undefined;
+    const choices = completion?.choices as
+      | Array<{ message?: { content?: string } }>
+      | undefined;
     return choices?.[0]?.message?.content ?? "";
   }, [completion]);
 
@@ -277,7 +330,9 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
         <header className="console-rise mb-7 flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 className="font-display text-3xl font-medium tracking-tight text-primary">Console</h1>
+              <h1 className="font-display text-3xl font-medium tracking-tight text-primary">
+                Console
+              </h1>
               <span className="rounded-full bg-primary/[0.06] px-2.5 py-0.5 text-[12px] font-medium text-primary/70">
                 {tabLabel}
               </span>
@@ -286,17 +341,26 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
           </div>
           {session?.baseline_model ? (
             <div className="max-w-sm rounded-2xl border border-primary/[0.06] bg-card/80 px-3.5 py-2.5 backdrop-blur-sm">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-secondary">Baseline</p>
+              <p className="text-[10px] font-medium uppercase tracking-wide text-secondary">
+                Baseline
+              </p>
               <div className="mt-1 flex items-center gap-2">
-                <ModelIcon modelId={session.baseline_model} className="size-4 shrink-0" />
-                <p className="truncate font-mono text-[11px] text-primary/75">{session.baseline_model}</p>
+                <ModelIcon
+                  modelId={session.baseline_model}
+                  className="size-4 shrink-0"
+                />
+                <p className="truncate font-mono text-[11px] text-primary/75">
+                  {session.baseline_model}
+                </p>
               </div>
             </div>
           ) : null}
         </header>
 
         {error ? (
-          <p className="mb-4 rounded-xl border border-error/20 bg-error/[0.06] px-3 py-2 text-sm text-error">{error}</p>
+          <p className="mb-4 rounded-xl border border-error/20 bg-error/[0.06] px-3 py-2 text-sm text-error">
+            {error}
+          </p>
         ) : null}
 
         <div key={tab} className="console-rise console-rise-delay">
@@ -351,7 +415,6 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
               <NeedSession onConnect={() => setTab("connect")} />
             )
           ) : null}
-
         </div>
       </div>
     </div>
@@ -376,23 +439,39 @@ function EvalPane() {
     }
   }
 
-  const metrics = (bench as { metrics?: Record<string, unknown> } | null)?.metrics;
-  const summary = (bench as { summary?: Record<string, number> } | null)?.summary;
-  const curve = (metrics?.frontier_curve as Array<{ frontier_call_pct: number; quality: number }> | undefined) ?? [];
+  const metrics = (bench as { metrics?: Record<string, unknown> } | null)
+    ?.metrics;
+  const summary = (bench as { summary?: Record<string, number> } | null)
+    ?.summary;
+  const curve =
+    (metrics?.frontier_curve as
+      | Array<{ frontier_call_pct: number; quality: number }>
+      | undefined) ?? [];
   const curveOff =
-    (metrics?.frontier_curve_gate_off as Array<{ frontier_call_pct: number; quality: number }> | undefined) ?? [];
-  const op = metrics?.operating_point as { frontier_call_pct?: number; quality?: number } | undefined;
-  const byDiff = metrics?.by_difficulty as Record<string, { avg_routed?: number; worst_regression?: number }> | undefined;
+    (metrics?.frontier_curve_gate_off as
+      | Array<{ frontier_call_pct: number; quality: number }>
+      | undefined) ?? [];
+  const op = metrics?.operating_point as
+    | { frontier_call_pct?: number; quality?: number }
+    | undefined;
+  const byDiff = metrics?.by_difficulty as
+    | Record<string, { avg_routed?: number; worst_regression?: number }>
+    | undefined;
 
   return (
     <div className="space-y-6">
       <section className="rounded-[1.35rem] border border-primary/[0.06] bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Eval</p>
-            <p className="mt-1 font-display text-xl font-medium text-primary">PGR · APGR · CPT · frontier</p>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+              Eval
+            </p>
+            <p className="mt-1 font-display text-xl font-medium text-primary">
+              PGR · APGR · CPT · frontier
+            </p>
             <p className="mt-1 max-w-xl text-sm text-secondary">
-              Run the fixed task set with a real policy prefix and separate exact/prefix cache stats. Cost is never shown alone.
+              Run the fixed task set with a real policy prefix and separate
+              exact/prefix cache stats. Cost is never shown alone.
             </p>
           </div>
           <button
@@ -409,41 +488,84 @@ function EvalPane() {
 
       {summary ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricMini label="PGR" value={fmtNum(metrics?.pgr)} hint="1.0 = matched frontier" />
-          <MetricMini label="APGR" value={fmtNum(metrics?.apgr)} hint="Area under call–performance" />
-          <MetricMini label="CPT(50%)" value={pct01(metrics?.cpt_50)} hint="Frontier calls for half the gap" />
-          <MetricMini label="CPT(80%)" value={pct01(metrics?.cpt_80)} hint="Frontier calls for most of the gap" />
-          <MetricMini label="API spend" value={usd(summary.actual_usd ?? 0)} hint={`Saved ${usd(summary.saved_usd ?? 0)}`} />
+          <MetricMini
+            label="PGR"
+            value={fmtNum(metrics?.pgr)}
+            hint="1.0 = matched frontier"
+          />
+          <MetricMini
+            label="APGR"
+            value={fmtNum(metrics?.apgr)}
+            hint="Area under call–performance"
+          />
+          <MetricMini
+            label="CPT(50%)"
+            value={pct01(metrics?.cpt_50)}
+            hint="Frontier calls for half the gap"
+          />
+          <MetricMini
+            label="CPT(80%)"
+            value={pct01(metrics?.cpt_80)}
+            hint="Frontier calls for most of the gap"
+          />
+          <MetricMini
+            label="API spend"
+            value={usd(summary.actual_usd ?? 0)}
+            hint={`Saved ${usd(summary.saved_usd ?? 0)}`}
+          />
           <MetricMini
             label="Escalation"
             value={pct01(summary.escalation_rate)}
             hint={`Break-even ${pct01(summary.break_even_escalation_rate)}`}
           />
-          <MetricMini label="Exact cache" value={pct01(summary.exact_cache_hit_rate)} hint="Full replay" />
-          <MetricMini label="Prefix cache" value={pct01(summary.prefix_cache_hit_rate)} hint="Shared policy block" />
+          <MetricMini
+            label="Exact cache"
+            value={pct01(summary.exact_cache_hit_rate)}
+            hint="Full replay"
+          />
+          <MetricMini
+            label="Prefix cache"
+            value={pct01(summary.prefix_cache_hit_rate)}
+            hint="Shared policy block"
+          />
         </div>
       ) : null}
 
       {curve.length > 1 ? (
         <section className="rounded-[1.35rem] border border-primary/[0.06] bg-card p-5">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Cost–quality frontier</p>
-          <p className="mt-1 text-sm text-secondary">Green = gate on · amber = gate off · red mark = operating point</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+            Cost–quality frontier
+          </p>
+          <p className="mt-1 text-sm text-secondary">
+            Green = gate on · amber = gate off · red mark = operating point
+          </p>
           <FrontierChart gateOn={curve} gateOff={curveOff} operating={op} />
         </section>
       ) : null}
 
       {byDiff ? (
         <section className="rounded-[1.35rem] border border-primary/[0.06] bg-card p-5">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">By difficulty</p>
-          <p className="mt-1 text-sm text-secondary">Worst regression per bucket — averages hide hard collapses.</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+            By difficulty
+          </p>
+          <p className="mt-1 text-sm text-secondary">
+            Worst regression per bucket — averages hide hard collapses.
+          </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {(["easy", "medium", "hard"] as const).map((key) => (
-              <div key={key} className="rounded-xl border border-primary/[0.06] px-3 py-3">
-                <p className="text-xs uppercase tracking-wide text-secondary">{key}</p>
+              <div
+                key={key}
+                className="rounded-xl border border-primary/[0.06] px-3 py-3"
+              >
+                <p className="text-xs uppercase tracking-wide text-secondary">
+                  {key}
+                </p>
                 <p className="mt-1 font-display text-lg text-primary tabular">
                   {fmtNum(byDiff[key]?.avg_routed)}
                 </p>
-                <p className={`mt-1 text-sm tabular ${(byDiff[key]?.worst_regression ?? 0) < 0 ? "text-red-500" : "text-secondary"}`}>
+                <p
+                  className={`mt-1 text-sm tabular ${(byDiff[key]?.worst_regression ?? 0) < 0 ? "text-red-500" : "text-secondary"}`}
+                >
                   worst Δ {fmtNum(byDiff[key]?.worst_regression)}
                 </p>
               </div>
@@ -455,11 +577,23 @@ function EvalPane() {
   );
 }
 
-function MetricMini({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function MetricMini({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
   return (
     <div className="rounded-[1.35rem] border border-primary/[0.06] bg-card p-4">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">{label}</p>
-      <p className="mt-1 font-display text-2xl font-medium text-primary tabular">{value}</p>
+      <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+        {label}
+      </p>
+      <p className="mt-1 font-display text-2xl font-medium text-primary tabular">
+        {value}
+      </p>
       {hint ? <p className="mt-1 text-xs text-secondary">{hint}</p> : null}
     </div>
   );
@@ -492,17 +626,54 @@ function FrontierChart({
   const minY = Math.min(...ys, 0);
   const maxY = Math.max(...ys, 1);
   const x = (v: number) => pad + v * (w - pad * 2);
-  const y = (v: number) => h - pad - ((v - minY) / (maxY - minY || 1)) * (h - pad * 2);
+  const y = (v: number) =>
+    h - pad - ((v - minY) / (maxY - minY || 1)) * (h - pad * 2);
   const path = (pts: Array<{ frontier_call_pct: number; quality: number }>) =>
-    pts.map((p, i) => `${i ? "L" : "M"}${x(p.frontier_call_pct)},${y(p.quality)}`).join(" ");
+    pts
+      .map(
+        (p, i) => `${i ? "L" : "M"}${x(p.frontier_call_pct)},${y(p.quality)}`,
+      )
+      .join(" ");
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="mt-4 w-full max-w-xl" role="img" aria-label="Cost quality frontier">
-      <line x1={pad} y1={h - pad} x2={w - pad} y2={h - pad} stroke="currentColor" strokeOpacity={0.15} />
-      <line x1={pad} y1={pad} x2={pad} y2={h - pad} stroke="currentColor" strokeOpacity={0.15} />
-      <path d={path(gateOn)} fill="none" stroke="hsl(var(--accent))" strokeWidth={2.5} />
-      <path d={path(gateOff)} fill="none" stroke="#D4A017" strokeWidth={2} strokeDasharray="5 4" />
-      {operating && operating.frontier_call_pct != null && operating.quality != null ? (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="mt-4 w-full max-w-xl"
+      role="img"
+      aria-label="Cost quality frontier"
+    >
+      <line
+        x1={pad}
+        y1={h - pad}
+        x2={w - pad}
+        y2={h - pad}
+        stroke="currentColor"
+        strokeOpacity={0.15}
+      />
+      <line
+        x1={pad}
+        y1={pad}
+        x2={pad}
+        y2={h - pad}
+        stroke="currentColor"
+        strokeOpacity={0.15}
+      />
+      <path
+        d={path(gateOn)}
+        fill="none"
+        stroke="hsl(var(--accent))"
+        strokeWidth={2.5}
+      />
+      <path
+        d={path(gateOff)}
+        fill="none"
+        stroke="#D4A017"
+        strokeWidth={2}
+        strokeDasharray="5 4"
+      />
+      {operating &&
+      operating.frontier_call_pct != null &&
+      operating.quality != null ? (
         <circle
           cx={x(operating.frontier_call_pct)}
           cy={y(operating.quality)}
@@ -510,10 +681,23 @@ function FrontierChart({
           fill="#E25555"
         />
       ) : null}
-      <text x={w / 2} y={h - 6} textAnchor="middle" className="fill-current text-[10px]" fillOpacity={0.45}>
+      <text
+        x={w / 2}
+        y={h - 6}
+        textAnchor="middle"
+        className="fill-current text-[10px]"
+        fillOpacity={0.45}
+      >
         % frontier calls
       </text>
-      <text x={12} y={h / 2} textAnchor="middle" className="fill-current text-[10px]" fillOpacity={0.45} transform={`rotate(-90 12 ${h / 2})`}>
+      <text
+        x={12}
+        y={h / 2}
+        textAnchor="middle"
+        className="fill-current text-[10px]"
+        fillOpacity={0.45}
+        transform={`rotate(-90 12 ${h / 2})`}
+      >
         quality
       </text>
     </svg>
@@ -552,17 +736,26 @@ function ConnectPane({
   onDisconnect: (providerId: string) => void;
 }) {
   const customConnections = useMemo(() => {
-    return connections.filter((c) => !PROVIDERS.some((p) => p.id.toLowerCase() === c.id.toLowerCase()));
+    return connections.filter(
+      (c) => !PROVIDERS.some((p) => p.id.toLowerCase() === c.id.toLowerCase()),
+    );
   }, [connections]);
 
   const activeCustomConn = useMemo(() => {
     if (host.id !== "custom") return null;
-    const clean = baseUrl.trim().toLowerCase().replace(/\/$/, "").replace(/^https?:\/\//, "");
+    const clean = baseUrl
+      .trim()
+      .toLowerCase()
+      .replace(/\/$/, "")
+      .replace(/^https?:\/\//, "");
     if (clean) {
       return (
         customConnections.find(
           (c) =>
-            c.base_url.toLowerCase().replace(/\/$/, "").replace(/^https?:\/\//, "") === clean ||
+            c.base_url
+              .toLowerCase()
+              .replace(/\/$/, "")
+              .replace(/^https?:\/\//, "") === clean ||
             c.id.toLowerCase() === clean,
         ) ?? null
       );
@@ -580,7 +773,9 @@ function ConnectPane({
       ? (activeCustomConn?.id ?? activeCustomConn?.base_url ?? baseUrl.trim())
       : host.id;
 
-  const canFetch = Boolean(apiKey.trim() && (host.id !== "custom" || baseUrl.trim()));
+  const canFetch = Boolean(
+    apiKey.trim() && (host.id !== "custom" || baseUrl.trim()),
+  );
 
   return (
     <div className="space-y-5">
@@ -599,20 +794,30 @@ function ConnectPane({
               <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-background">
                 1
               </span>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Connect hosts</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+                Connect hosts
+              </p>
             </div>
-            <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-primary">Your keys</h2>
+            <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-primary">
+              Your keys
+            </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-secondary">
-              Pick a provider, paste its key, and fetch models. Connected hosts stay in the fleet — add more anytime;
-              routing chooses across all of them.
+              Pick a provider, paste its key, and fetch models. Connected hosts
+              stay in the fleet — add more anytime; routing chooses across all
+              of them.
             </p>
             {fleetSummary ? (
               <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-primary/[0.05] px-3 py-1 text-[13px] font-medium text-primary">
-                <span className="size-1.5 rounded-full bg-success" aria-hidden />
+                <span
+                  className="size-1.5 rounded-full bg-success"
+                  aria-hidden
+                />
                 {fleetSummary}
               </p>
             ) : (
-              <p className="mt-3 text-[13px] text-secondary">No hosts yet — start with any provider below.</p>
+              <p className="mt-3 text-[13px] text-secondary">
+                No hosts yet — start with any provider below.
+              </p>
             )}
           </div>
           <div className="hidden w-44 shrink-0 lg:block xl:w-52">
@@ -622,7 +827,9 @@ function ConnectPane({
 
         {connections.length > 0 ? (
           <div className="relative mt-5 border-t border-primary/[0.06] pt-4">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Live in fleet</p>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+              Live in fleet
+            </p>
             <ul className="mt-2.5 flex flex-wrap gap-2">
               {connections.map((item) => {
                 const isSelected =
@@ -640,11 +847,15 @@ function ConnectPane({
                       <button
                         type="button"
                         onClick={() => {
-                          const match = HOSTS.find((h) => h.id.toLowerCase() === item.id.toLowerCase());
+                          const match = HOSTS.find(
+                            (h) => h.id.toLowerCase() === item.id.toLowerCase(),
+                          );
                           if (match) {
                             onPick(match);
                           } else {
-                            const customHost = HOSTS.find((h) => h.id === "custom") ?? HOSTS[HOSTS.length - 1];
+                            const customHost =
+                              HOSTS.find((h) => h.id === "custom") ??
+                              HOSTS[HOSTS.length - 1];
                             onPick(customHost);
                             onBaseUrl(item.base_url);
                           }
@@ -652,9 +863,14 @@ function ConnectPane({
                         className="inline-flex items-center gap-1.5"
                         title={`${item.label} · ${item.base_url}`}
                       >
-                        <ProviderIcon id={item.id} className="size-3.5" invert={isSelected} />
+                        <ProviderIcon
+                          id={item.id}
+                          className="size-3.5"
+                          invert={isSelected}
+                        />
                         <span>{item.label}</span>
-                        {item.id !== item.label.toLowerCase() && !PROVIDERS.some((p) => p.id === item.id) ? (
+                        {item.id !== item.label.toLowerCase() &&
+                        !PROVIDERS.some((p) => p.id === item.id) ? (
                           <span
                             className={`max-w-[150px] truncate font-mono text-[11px] ${
                               isSelected ? "opacity-75" : "text-secondary"
@@ -663,7 +879,11 @@ function ConnectPane({
                             {item.base_url.replace(/^https?:\/\//, "")}
                           </span>
                         ) : null}
-                        <span className={isSelected ? "opacity-75" : "text-accent"}>✓</span>
+                        <span
+                          className={isSelected ? "opacity-75" : "text-accent"}
+                        >
+                          ✓
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -679,7 +899,13 @@ function ConnectPane({
                             : "text-secondary hover:bg-error/10 hover:text-error"
                         }`}
                       >
-                        <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg
+                          viewBox="0 0 16 16"
+                          className="size-3.5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
                           <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
                         </svg>
                       </button>
@@ -696,8 +922,12 @@ function ConnectPane({
         <section className="surface-panel p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Providers</p>
-              <p className="mt-0.5 text-sm text-primary">Choose a host to configure</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+                Providers
+              </p>
+              <p className="mt-0.5 text-sm text-primary">
+                Choose a host to configure
+              </p>
             </div>
             <p className="text-[12px] tabular text-secondary">
               {hosts.length}
@@ -707,8 +937,17 @@ function ConnectPane({
 
           <label className="relative mt-4 block">
             <span className="sr-only">Filter hosts</span>
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-secondary" aria-hidden>
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75">
+            <span
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-secondary"
+              aria-hidden
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+              >
                 <circle cx="11" cy="11" r="6.5" />
                 <path d="M16 16l4 4" strokeLinecap="round" />
               </svg>
@@ -728,14 +967,20 @@ function ConnectPane({
                 const isLive =
                   item.id === "custom"
                     ? customConnections.length > 0
-                    : connections.some((c) => c.id.toLowerCase() === item.id.toLowerCase());
+                    : connections.some(
+                        (c) => c.id.toLowerCase() === item.id.toLowerCase(),
+                      );
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => {
                       onPick(item);
-                      if (item.id === "custom" && customConnections.length > 0 && !baseUrl) {
+                      if (
+                        item.id === "custom" &&
+                        customConnections.length > 0 &&
+                        !baseUrl
+                      ) {
                         onBaseUrl(customConnections[0].base_url);
                       }
                     }}
@@ -750,10 +995,16 @@ function ConnectPane({
                     <span className="flex w-full items-center justify-between gap-2">
                       <span
                         className={`flex size-8 items-center justify-center rounded-lg ${
-                          active ? "bg-background/15" : "bg-primary/[0.05] dark:bg-primary/[0.08]"
+                          active
+                            ? "bg-background/15"
+                            : "bg-primary/[0.05] dark:bg-primary/[0.08]"
                         }`}
                       >
-                        <ProviderIcon id={item.id} className="size-4" invert={active} />
+                        <ProviderIcon
+                          id={item.id}
+                          className="size-4"
+                          invert={active}
+                        />
                       </span>
                       {isLive ? (
                         <span
@@ -765,7 +1016,9 @@ function ConnectPane({
                         </span>
                       ) : null}
                     </span>
-                    <span className={`text-[13px] font-medium leading-tight ${active ? "" : "text-primary"}`}>
+                    <span
+                      className={`text-[13px] font-medium leading-tight ${active ? "" : "text-primary"}`}
+                    >
                       {item.label}
                     </span>
                   </button>
@@ -783,14 +1036,18 @@ function ConnectPane({
         <section className="surface-panel p-5 sm:p-6 lg:sticky lg:top-24">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Credentials</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+                Credentials
+              </p>
               <div className="mt-1.5 flex items-center gap-2.5">
                 <span className="flex size-9 items-center justify-center rounded-xl border border-primary/[0.08] bg-background">
                   <ProviderIcon id={host.id} className="size-5" />
                 </span>
                 <div className="min-w-0">
                   <h3 className="truncate font-display text-lg font-medium tracking-tight text-primary">
-                    {host.id === "custom" && activeCustomConn ? activeCustomConn.label : host.label}
+                    {host.id === "custom" && activeCustomConn
+                      ? activeCustomConn.label
+                      : host.label}
                   </h3>
                   <p className="text-[12px] text-secondary">
                     {connected
@@ -804,7 +1061,9 @@ function ConnectPane({
             </div>
             <span
               className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                connected ? "bg-success/15 text-success" : "bg-primary/[0.06] text-secondary"
+                connected
+                  ? "bg-success/15 text-success"
+                  : "bg-primary/[0.06] text-secondary"
               }`}
             >
               {connected ? "Connected" : "Ready"}
@@ -823,15 +1082,21 @@ function ConnectPane({
             </label>
           ) : (
             <div className="mt-5 rounded-[1.1rem] border border-border bg-background/80 px-3.5 py-3">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-secondary">Endpoint</p>
-              <p className="mt-1 break-all font-mono text-[12.5px] leading-relaxed text-primary/80">{host.base_url}</p>
+              <p className="text-[10px] font-medium uppercase tracking-wide text-secondary">
+                Endpoint
+              </p>
+              <p className="mt-1 break-all font-mono text-[12.5px] leading-relaxed text-primary/80">
+                {host.base_url}
+              </p>
             </div>
           )}
 
           <label className="mt-4 block text-sm text-secondary">
             API key
             <span className="ml-1 font-normal text-secondary/70">
-              {connected ? "· reconnect to refresh models" : "· stays in this browser session"}
+              {connected
+                ? "· reconnect to refresh models"
+                : "· stays in this browser session"}
             </span>
             <input
               type="password"
@@ -852,7 +1117,10 @@ function ConnectPane({
             >
               {busy ? (
                 <>
-                  <span className="size-3.5 animate-pulse rounded-full bg-background/70" aria-hidden />
+                  <span
+                    className="size-3.5 animate-pulse rounded-full bg-background/70"
+                    aria-hidden
+                  />
                   Fetching models…
                 </>
               ) : connected ? (
@@ -872,7 +1140,8 @@ function ConnectPane({
               </button>
             ) : (
               <p className="text-center text-[12px] text-secondary">
-                Keys are sent to your session only — never stored in our catalog.
+                Keys are sent to your session only — never stored in our
+                catalog.
               </p>
             )}
           </div>
@@ -914,7 +1183,8 @@ function FleetPane({
     }
     if (session.connections?.length) {
       for (const c of session.connections) {
-        if (!map.has(c.id)) map.set(c.id, { id: c.id, label: c.label, count: 0 });
+        if (!map.has(c.id))
+          map.set(c.id, { id: c.id, label: c.label, count: 0 });
       }
     }
     return [...map.values()];
@@ -956,11 +1226,14 @@ function FleetPane({
             <div className="min-w-0">
               <p className="text-sm text-secondary">
                 {session.models.length} chat models · baseline{" "}
-                <span className="break-all font-mono text-primary">{session.baseline_model ?? "—"}</span>
+                <span className="break-all font-mono text-primary">
+                  {session.baseline_model ?? "—"}
+                </span>
               </p>
               <p className="mt-1 text-sm text-secondary">
-                Tiers are assigned automatically from price and model name. Quality shows ~estimates; measured scores
-                appear for models that have been scored.
+                Tiers are assigned automatically from price and model name.
+                Quality shows ~estimates; measured scores appear for models that
+                have been scored.
               </p>
               {hostCounts.length ? (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -971,7 +1244,9 @@ function FleetPane({
                     >
                       <ProviderIcon id={h.id} className="size-3.5" />
                       <span>{h.label}</span>
-                      <span className="rounded-full bg-primary/[0.05] px-1.5 py-0.5 text-[10px] text-secondary">{h.count}</span>
+                      <span className="rounded-full bg-primary/[0.05] px-1.5 py-0.5 text-[10px] text-secondary">
+                        {h.count}
+                      </span>
                       <button
                         type="button"
                         onClick={() => onDisconnect(h.id)}
@@ -979,7 +1254,13 @@ function FleetPane({
                         aria-label={`Disconnect ${h.label}`}
                         className="ml-0.5 rounded-full p-0.5 text-secondary transition-colors hover:bg-error/10 hover:text-error"
                       >
-                        <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg
+                          viewBox="0 0 16 16"
+                          className="size-3"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
                           <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
                         </svg>
                       </button>
@@ -991,17 +1272,35 @@ function FleetPane({
           </div>
         </div>
         <div className="rounded-[1.35rem] border border-primary/[0.06] bg-card p-5 shadow-[0_16px_40px_-36px_rgba(0,0,0,0.35)]">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Selected mix</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+            Selected mix
+          </p>
           <div className="mt-3 flex items-center gap-4">
             <Donut
               size={72}
               thickness={11}
               slices={[
-                { label: "economy", value: tiers.economy, color: "hsl(var(--accent))" },
-                { label: "standard", value: tiers.standard, color: "hsl(var(--primary) / 0.45)" },
-                { label: "frontier", value: tiers.frontier, color: "hsl(var(--primary) / 0.2)" },
+                {
+                  label: "economy",
+                  value: tiers.economy,
+                  color: "hsl(var(--accent))",
+                },
+                {
+                  label: "standard",
+                  value: tiers.standard,
+                  color: "hsl(var(--primary) / 0.45)",
+                },
+                {
+                  label: "frontier",
+                  value: tiers.frontier,
+                  color: "hsl(var(--primary) / 0.2)",
+                },
               ]}
-              center={<span className="font-display text-sm font-medium text-primary">{selected}</span>}
+              center={
+                <span className="font-display text-sm font-medium text-primary">
+                  {selected}
+                </span>
+              }
             />
             <ul className="space-y-1 text-xs text-secondary">
               <li>economy {tiers.economy}</li>
@@ -1023,11 +1322,20 @@ function FleetPane({
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <ModelIcon modelId={model.id} providerId={model.provider_id} className="mt-0.5 size-5 shrink-0" />
-                  <p className="min-w-0 break-all font-mono text-[13px] text-primary">{model.id}</p>
+                  <ModelIcon
+                    modelId={model.id}
+                    providerId={model.provider_id}
+                    className="mt-0.5 size-5 shrink-0"
+                  />
+                  <p className="min-w-0 break-all font-mono text-[13px] text-primary">
+                    {model.id}
+                  </p>
                 </div>
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary/[0.06] px-2 py-0.5 text-[11px] text-secondary">
-                  <ProviderIcon id={model.provider_id || host} className="size-3" />
+                  <ProviderIcon
+                    id={model.provider_id || host}
+                    className="size-3"
+                  />
                   {host}
                 </span>
               </div>
@@ -1036,24 +1344,44 @@ function FleetPane({
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-secondary">
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">Input / 1M</dt>
-                  <dd className="mt-0.5 tabular text-primary">{fmtPer1m(model.input_per_1m)}</dd>
+                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">
+                    Input / 1M
+                  </dt>
+                  <dd className="mt-0.5 tabular text-primary">
+                    {fmtPer1m(model.input_per_1m)}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">Output / 1M</dt>
-                  <dd className="mt-0.5 tabular text-primary">{fmtPer1m(model.output_per_1m)}</dd>
+                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">
+                    Output / 1M
+                  </dt>
+                  <dd className="mt-0.5 tabular text-primary">
+                    {fmtPer1m(model.output_per_1m)}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">Context</dt>
-                  <dd className="mt-0.5 tabular text-primary">{fmtContext(model.context_length)}</dd>
+                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">
+                    Context
+                  </dt>
+                  <dd className="mt-0.5 tabular text-primary">
+                    {fmtContext(model.context_length)}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">Price</dt>
-                  <dd className="mt-0.5 text-primary">{fmtPriceSource(model)}</dd>
+                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">
+                    Price
+                  </dt>
+                  <dd className="mt-0.5 text-primary">
+                    {fmtPriceSource(model)}
+                  </dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">Quality</dt>
-                  <dd className={`mt-0.5 tabular ${fmtQuality(model).measured ? "text-primary" : "text-secondary"}`}>
+                  <dt className="text-[10px] uppercase tracking-wide text-secondary/80">
+                    Quality
+                  </dt>
+                  <dd
+                    className={`mt-0.5 tabular ${fmtQuality(model).measured ? "text-primary" : "text-secondary"}`}
+                  >
                     {fmtQuality(model).label}
                   </dd>
                 </div>
@@ -1082,16 +1410,26 @@ function FleetPane({
             {pageModels.map((model) => {
               const host = hostFor(model);
               return (
-                <tr key={`${model.provider_id ?? "x"}:${model.id}`} className="border-t border-primary/5">
+                <tr
+                  key={`${model.provider_id ?? "x"}:${model.id}`}
+                  className="border-t border-primary/5"
+                >
                   <td className="max-w-[280px] px-4 py-3 font-mono text-[13px] text-primary">
                     <span className="inline-flex items-start gap-2.5">
-                      <ModelIcon modelId={model.id} providerId={model.provider_id} className="mt-0.5 size-5 shrink-0" />
+                      <ModelIcon
+                        modelId={model.id}
+                        providerId={model.provider_id}
+                        className="mt-0.5 size-5 shrink-0"
+                      />
                       <span className="break-all">{model.id}</span>
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-secondary">
                     <span className="inline-flex items-center gap-1.5">
-                      <ProviderIcon id={model.provider_id || host} className="size-3.5" />
+                      <ProviderIcon
+                        id={model.provider_id || host}
+                        className="size-3.5"
+                      />
                       {host}
                     </span>
                   </td>
@@ -1107,12 +1445,20 @@ function FleetPane({
                   <td className="whitespace-nowrap px-4 py-3 text-secondary tabular">
                     {fmtContext(model.context_length)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-secondary">{fmtPriceSource(model)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-secondary">
+                    {fmtPriceSource(model)}
+                  </td>
                   <td
                     className={`whitespace-nowrap px-4 py-3 tabular ${
-                      fmtQuality(model).measured ? "text-primary" : "text-secondary"
+                      fmtQuality(model).measured
+                        ? "text-primary"
+                        : "text-secondary"
                     }`}
-                    title={fmtQuality(model).measured ? "Measured from benchmark" : "Tier estimate — run benchmark"}
+                    title={
+                      fmtQuality(model).measured
+                        ? "Measured from benchmark"
+                        : "Tier estimate — run benchmark"
+                    }
                   >
                     {fmtQuality(model).label}
                   </td>
@@ -1199,23 +1545,34 @@ function fmtContext(n: number | null | undefined) {
 }
 
 function fmtPriceSource(model: Session["models"][number]) {
-  if (model.pricing_source === "estimate" || model.pricing_known === false) return "est.";
-  if (model.pricing_source === "catalog" || model.pricing_source === "provider") return "known";
+  if (model.pricing_source === "estimate" || model.pricing_known === false)
+    return "est.";
+  if (model.pricing_source === "catalog" || model.pricing_source === "provider")
+    return "known";
   if (model.input_per_1m != null) return "known";
   return "—";
 }
 
 /** Measured quality after benchmark; otherwise a tier heuristic so the column is never blank. */
-function fmtQuality(model: Session["models"][number]): { label: string; measured: boolean } {
+function fmtQuality(model: Session["models"][number]): {
+  label: string;
+  measured: boolean;
+} {
   if (model.overall_quality != null && Number.isFinite(model.overall_quality)) {
-    return { label: `${Math.round(model.overall_quality * 100)}%`, measured: true };
+    return {
+      label: `${Math.round(model.overall_quality * 100)}%`,
+      measured: true,
+    };
   }
   const byTier = { economy: 0.68, standard: 0.82, frontier: 0.94 } as const;
   const est = byTier[model.tier] ?? 0.75;
   return { label: `~${Math.round(est * 100)}%`, measured: false };
 }
 
-function cheapestSelected(session: Session, tier: "economy" | "standard" | "frontier") {
+function cheapestSelected(
+  session: Session,
+  tier: "economy" | "standard" | "frontier",
+) {
   const pool = session.models.filter((m) => m.selected && m.tier === tier);
   if (!pool.length) return null;
   return [...pool].sort((a, b) => {
@@ -1247,11 +1604,17 @@ function PlayPane({
   onSend: () => void;
 }) {
   const quality =
-    meta && typeof meta.quality === "object" && meta.quality && "score" in (meta.quality as object)
+    meta &&
+    typeof meta.quality === "object" &&
+    meta.quality &&
+    "score" in (meta.quality as object)
       ? Number((meta.quality as { score: number }).score)
       : null;
   const parts = splitReasoning(answer, busy);
-  const shown = prepareAnswerMarkdown(parts.answer, busy && !parts.thinkingLive);
+  const shown = prepareAnswerMarkdown(
+    parts.answer,
+    busy && !parts.thinkingLive,
+  );
   const answerRef = useRef<HTMLDivElement>(null);
   const answerFloor = useRef(0);
   const [answerMin, setAnswerMin] = useState(0);
@@ -1277,17 +1640,29 @@ function PlayPane({
     return (["economy", "standard", "frontier"] as const).map((tier) => {
       const model =
         chosenTier === tier
-          ? session.models.find((m) => m.id === chosenModel) ?? cheapestSelected(session, tier)
+          ? (session.models.find((m) => m.id === chosenModel) ??
+            cheapestSelected(session, tier))
           : cheapestSelected(session, tier);
       const selected = Boolean(meta) && chosenTier === tier;
-      let decision: "Selected" | "Alternate" | "Skipped" | "Unavailable" = "Unavailable";
+      let decision: "Selected" | "Alternate" | "Skipped" | "Unavailable" =
+        "Unavailable";
       if (!model) decision = "Unavailable";
       else if (!meta) decision = "Skipped";
       else if (selected) decision = "Selected";
-      else if (tier === "standard" && chosenTier === "economy") decision = "Alternate";
-      else if (tier === "frontier" && chosenTier !== "frontier") decision = "Alternate";
+      else if (tier === "standard" && chosenTier === "economy")
+        decision = "Alternate";
+      else if (tier === "frontier" && chosenTier !== "frontier")
+        decision = "Alternate";
       else decision = "Skipped";
-      return { tier, model: selected && chosenModel ? session.models.find((m) => m.id === chosenModel) ?? model : model, decision, selected };
+      return {
+        tier,
+        model:
+          selected && chosenModel
+            ? (session.models.find((m) => m.id === chosenModel) ?? model)
+            : model,
+        decision,
+        selected,
+      };
     });
   }, [meta, session.models]);
 
@@ -1337,10 +1712,14 @@ function PlayPane({
           {answer || busy ? (
             <div className="mt-6 min-w-0 overflow-hidden rounded-xl border border-primary/[0.06] bg-card p-5">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Answer</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+                  Answer
+                </p>
                 {busy ? <Pill tone="warn">Streaming</Pill> : null}
               </div>
-              {escalation ? <p className="mt-2 text-xs text-secondary">⚠ {escalation}</p> : null}
+              {escalation ? (
+                <p className="mt-2 text-xs text-secondary">⚠ {escalation}</p>
+              ) : null}
               {parts.thinking ? (
                 <ThinkingTrace
                   text={parts.thinking}
@@ -1352,12 +1731,18 @@ function PlayPane({
                 <div
                   ref={answerRef}
                   className="relative mt-3 min-w-0 max-w-full"
-                  style={busy && answerMin ? { minHeight: answerMin } : undefined}
+                  style={
+                    busy && answerMin ? { minHeight: answerMin } : undefined
+                  }
                 >
-                  <MarkdownContent streaming={busy && !parts.thinkingLive}>{parts.answer}</MarkdownContent>
+                  <MarkdownContent streaming={busy && !parts.thinkingLive}>
+                    {parts.answer}
+                  </MarkdownContent>
                 </div>
               ) : parts.thinking ? null : (
-                <p className="mt-3 text-sm leading-relaxed text-secondary">Waiting for first tokens…</p>
+                <p className="mt-3 text-sm leading-relaxed text-secondary">
+                  Waiting for first tokens…
+                </p>
               )}
             </div>
           ) : null}
@@ -1365,8 +1750,16 @@ function PlayPane({
 
         <aside className="min-w-0 rounded-2xl border border-primary/[0.06] bg-card p-5 text-sm">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">Incoming request</p>
-            {busy ? <Pill tone="warn">Live</Pill> : meta ? <Pill tone="good">Routed</Pill> : <Pill>Idle</Pill>}
+            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+              Incoming request
+            </p>
+            {busy ? (
+              <Pill tone="warn">Live</Pill>
+            ) : meta ? (
+              <Pill tone="good">Routed</Pill>
+            ) : (
+              <Pill>Idle</Pill>
+            )}
           </div>
           {meta ? (
             <dl className="mt-4 space-y-3">
@@ -1375,7 +1768,11 @@ function PlayPane({
               <Row
                 k="Difficulty"
                 v={
-                  Number(meta.complexity) >= 4 ? "Hard" : Number(meta.complexity) >= 3 ? "Medium" : "Easy"
+                  Number(meta.complexity) >= 4
+                    ? "Hard"
+                    : Number(meta.complexity) >= 3
+                      ? "Medium"
+                      : "Easy"
                 }
               />
               <Row
@@ -1396,8 +1793,18 @@ function PlayPane({
                           : "miss"
                 }
               />
-              <Row k="Policy" v={String(meta.routing_policy ?? "bootstrap_heuristic")} />
-              <Row k="P(quality|small)" v={meta.p_small_quality != null ? Number(meta.p_small_quality).toFixed(2) : "—"} />
+              <Row
+                k="Policy"
+                v={String(meta.routing_policy ?? "bootstrap_heuristic")}
+              />
+              <Row
+                k="P(quality|small)"
+                v={
+                  meta.p_small_quality != null
+                    ? Number(meta.p_small_quality).toFixed(2)
+                    : "—"
+                }
+              />
               <Row
                 k="Quality gate"
                 v={
@@ -1406,19 +1813,28 @@ function PlayPane({
                     : String(meta.quality_gate)
                 }
               />
-              {meta.escalated ? <Row k="Escalation" v={String(meta.escalation_reason ?? "yes")} /> : null}
+              {meta.escalated ? (
+                <Row
+                  k="Escalation"
+                  v={String(meta.escalation_reason ?? "yes")}
+                />
+              ) : null}
               {quality != null ? (
                 <div>
                   <div className="flex justify-between text-secondary">
                     <dt>Quality</dt>
-                    <dd className="text-primary tabular">{Math.round(quality * 100)}%</dd>
+                    <dd className="text-primary tabular">
+                      {Math.round(quality * 100)}%
+                    </dd>
                   </div>
                   <Meter value={quality * 100} className="mt-2" />
                 </div>
               ) : null}
             </dl>
           ) : (
-            <p className="mt-4 text-secondary">Send a prompt. Classification and cost land here.</p>
+            <p className="mt-4 text-secondary">
+              Send a prompt. Classification and cost land here.
+            </p>
           )}
         </aside>
       </div>
@@ -1426,10 +1842,15 @@ function PlayPane({
       <div className="overflow-hidden rounded-2xl border border-primary/[0.06]">
         <div className="border-b border-primary/[0.06] bg-card px-4 py-3">
           <p className="font-display text-lg font-medium text-primary">
-            {busy ? "Evaluating across model tiers…" : meta ? "Routing decision" : "Tier evaluation"}
+            {busy
+              ? "Evaluating across model tiers…"
+              : meta
+                ? "Routing decision"
+                : "Tier evaluation"}
           </p>
           <p className="mt-1 text-sm text-secondary">
-            Cheapest selected model per tier. The router picks the adequate tier, then escalates only if quality fails.
+            Cheapest selected model per tier. The router picks the adequate
+            tier, then escalates only if quality fails.
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -1445,9 +1866,16 @@ function PlayPane({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.tier} className={`border-t border-primary/5 ${row.selected ? "bg-accent/[0.06]" : ""}`}>
-                  <td className="px-4 py-3 capitalize text-primary">{row.tier}</td>
-                  <td className="px-4 py-3 font-mono text-[12px] text-primary">{row.model?.id ?? "—"}</td>
+                <tr
+                  key={row.tier}
+                  className={`border-t border-primary/5 ${row.selected ? "bg-accent/[0.06]" : ""}`}
+                >
+                  <td className="px-4 py-3 capitalize text-primary">
+                    {row.tier}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[12px] text-primary">
+                    {row.model?.id ?? "—"}
+                  </td>
                   <td className="px-4 py-3 text-secondary">
                     {row.tier === "economy"
                       ? "Cheap adequate"
@@ -1457,7 +1885,7 @@ function PlayPane({
                   </td>
                   <td className="px-4 py-3 tabular text-secondary">
                     {row.model
-                      ? `$${(row.model.input_per_1m ?? "—")}/${(row.model.output_per_1m ?? "—")}`
+                      ? `$${row.model.input_per_1m ?? "—"}/${row.model.output_per_1m ?? "—"}`
                       : "—"}
                   </td>
                   <td className="px-4 py-3">
@@ -1483,26 +1911,39 @@ function PlayPane({
         {meta ? (
           <div className="grid gap-4 border-t border-primary/[0.06] bg-card px-4 py-4 sm:grid-cols-4">
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-secondary">Decision</p>
+              <p className="text-[11px] uppercase tracking-wide text-secondary">
+                Decision
+              </p>
               <p className="mt-1 text-sm font-medium text-primary">
                 {String(meta.model)} · {String(meta.tier)}
                 {meta.escalated ? " · escalated" : ""}
               </p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-secondary">API cost</p>
-              <p className="mt-1 text-sm font-medium text-primary tabular">{usd(Number(usage?.cost?.actual_usd ?? 0))}</p>
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wide text-secondary">Saved</p>
-              <p className="mt-1 text-sm font-medium text-accent tabular">
-                {Number(usage?.cost?.saved_pct ?? 0).toFixed(1)}% · {usd(Number(usage?.cost?.saved_usd ?? 0))}
+              <p className="text-[11px] uppercase tracking-wide text-secondary">
+                API cost
+              </p>
+              <p className="mt-1 text-sm font-medium text-primary tabular">
+                {usd(Number(usage?.cost?.actual_usd ?? 0))}
               </p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-secondary">Latency</p>
+              <p className="text-[11px] uppercase tracking-wide text-secondary">
+                Saved
+              </p>
+              <p className="mt-1 text-sm font-medium text-accent tabular">
+                {Number(usage?.cost?.saved_pct ?? 0).toFixed(1)}% ·{" "}
+                {usd(Number(usage?.cost?.saved_usd ?? 0))}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-secondary">
+                Latency
+              </p>
               <p className="mt-1 text-sm font-medium text-primary tabular">
-                {meta.latency_ms != null ? `${Math.round(Number(meta.latency_ms))} ms` : "—"}
+                {meta.latency_ms != null
+                  ? `${Math.round(Number(meta.latency_ms))} ms`
+                  : "—"}
               </p>
             </div>
           </div>
@@ -1517,8 +1958,13 @@ function NeedSession({ onConnect }: { onConnect: () => void }) {
     <div className="overflow-hidden rounded-2xl border border-primary/[0.08] bg-card/55 shadow-[var(--shadow-soft)] backdrop-blur-xl">
       <div className="grid gap-0 lg:grid-cols-2">
         <div className="p-8">
-          <h2 className="font-display text-2xl font-medium tracking-tight text-primary">No fleet yet</h2>
-          <p className="mt-3 max-w-md text-secondary">Connect an OpenAI-compatible provider key to discover models and start routing.</p>
+          <h2 className="font-display text-2xl font-medium tracking-tight text-primary">
+            No fleet yet
+          </h2>
+          <p className="mt-3 max-w-md text-secondary">
+            Connect an OpenAI-compatible provider key to discover models and
+            start routing.
+          </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"

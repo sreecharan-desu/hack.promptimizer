@@ -70,17 +70,31 @@ export function Footer() {
     <footer className="border-t border-primary/[0.07] px-4 py-12 sm:px-6 sm:py-14">
       <div className="mx-auto flex max-w-6xl flex-col gap-10 sm:flex-row sm:justify-between">
         <div>
-          <p className="font-display text-base font-semibold tracking-tight text-primary">Promptimizer</p>
-          <p className="mt-2 max-w-xs text-sm leading-6 text-secondary">The adaptive routing layer for production AI.</p>
+          <p className="font-display text-base font-semibold tracking-tight text-primary">
+            Promptimizer
+          </p>
+          <p className="mt-2 max-w-xs text-sm leading-6 text-secondary">
+            The adaptive routing layer for production AI.
+          </p>
           <div className="mt-4 flex items-center gap-3">
-            <p className="text-xs text-secondary">© {new Date().getFullYear()} Promptimizer</p>
+            <p className="text-xs text-secondary">
+              © {new Date().getFullYear()} Promptimizer
+            </p>
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={
+                theme === "dark"
+                  ? "Switch to light mode"
+                  : "Switch to dark mode"
+              }
               className="inline-flex size-8 items-center justify-center rounded-lg border border-primary/[0.08] text-primary/45 transition-colors duration-150 hover:bg-primary/[0.04] hover:text-primary"
             >
-              {theme === "dark" ? <Sun className="size-3.5" strokeWidth={1.75} /> : <Moon className="size-3.5" strokeWidth={1.75} />}
+              {theme === "dark" ? (
+                <Sun className="size-3.5" strokeWidth={1.75} />
+              ) : (
+                <Moon className="size-3.5" strokeWidth={1.75} />
+              )}
             </button>
           </div>
         </div>
@@ -88,7 +102,9 @@ export function Footer() {
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
             {columns.map((column) => (
               <div key={column.title}>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-secondary">{column.title}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-secondary">
+                  {column.title}
+                </p>
                 <ul className="mt-3 space-y-2">
                   {column.links.map((link) => (
                     <li key={link.href}>
@@ -102,7 +118,10 @@ export function Footer() {
                           {link.label}
                         </a>
                       ) : (
-                        <Link href={link.href} className="text-sm text-primary/55 transition-colors hover:text-primary">
+                        <Link
+                          href={link.href}
+                          className="text-sm text-primary/55 transition-colors hover:text-primary"
+                        >
                           {link.label}
                         </Link>
                       )}

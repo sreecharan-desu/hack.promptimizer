@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { googleAuthReady, googleRedirectUri, OAUTH_COOKIE, safeNext } from "@/server/google";
+import {
+  googleAuthReady,
+  googleRedirectUri,
+  OAUTH_COOKIE,
+  safeNext,
+} from "@/server/google";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   if (!googleAuthReady()) {
-    return NextResponse.redirect(new URL("/login?error=google_not_configured", request.url));
+    return NextResponse.redirect(
+      new URL("/login?error=google_not_configured", request.url),
+    );
   }
   const next = safeNext(request.nextUrl.searchParams.get("next"));
   const nonce = crypto.randomUUID();

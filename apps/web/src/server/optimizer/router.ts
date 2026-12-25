@@ -9,16 +9,22 @@ import type {
   TaskType,
 } from "./types";
 
-function qualityForTask(profile: ModelQualityProfile, taskType: TaskType | undefined): number {
+function qualityForTask(
+  profile: ModelQualityProfile,
+  taskType: TaskType | undefined,
+): number {
   if (taskType === "reasoning") return profile.reasoning_quality;
-  if (taskType === "coding" || taskType === "debugging") return profile.coding_quality;
+  if (taskType === "coding" || taskType === "debugging")
+    return profile.coding_quality;
   if (taskType === "extraction") return profile.extraction_quality;
   if (taskType === "factual_qa") return profile.factual_quality;
   return profile.overall_quality;
 }
 
 export function defaultMinQuality(): number {
-  const raw = Number(process.env.MIN_QUALITY ?? process.env.QUALITY_MIN ?? 0.72);
+  const raw = Number(
+    process.env.MIN_QUALITY ?? process.env.QUALITY_MIN ?? 0.72,
+  );
   return Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0.72;
 }
 
@@ -27,17 +33,23 @@ export function defaultMinQuality(): number {
  * chooseModel still returns the cheapest model that clears it.
  * Hard does not force a frontier model.
  */
-export function minimumQualityForDifficulty(difficulty: "easy" | "medium" | "hard"): number {
+export function minimumQualityForDifficulty(
+  difficulty: "easy" | "medium" | "hard",
+): number {
   const base = defaultMinQuality();
-  if (difficulty === "easy") return Math.max(0.5, Number((base - 0.12).toFixed(3)));
-  if (difficulty === "hard") return Math.min(0.9, Number((base + 0.1).toFixed(3)));
+  if (difficulty === "easy")
+    return Math.max(0.5, Number((base - 0.12).toFixed(3)));
+  if (difficulty === "hard")
+    return Math.min(0.9, Number((base + 0.1).toFixed(3)));
   return base;
 }
 
 export function chooseModel(input: {
   models: ModelProfile[];
   requirements: RequestRequirements;
-  qualityProfiles: Map<string, ModelQualityProfile> | Record<string, ModelQualityProfile>;
+  qualityProfiles:
+    | Map<string, ModelQualityProfile>
+    | Record<string, ModelQualityProfile>;
   minimumQuality?: number;
   expectedInputTokens?: number;
   expectedOutputTokens?: number;
@@ -52,8 +64,12 @@ export function chooseModel(input: {
   if (!covered.length) return null;
 
   const minQ = input.minimumQuality ?? defaultMinQuality();
-  const expectedIn = input.expectedInputTokens ?? Math.max(256, input.requirements.minimum_context_tokens);
-  const expectedOut = input.expectedOutputTokens ?? Math.max(128, input.requirements.minimum_output_tokens || 256);
+  const expectedIn =
+    input.expectedInputTokens ??
+    Math.max(256, input.requirements.minimum_context_tokens);
+  const expectedOut =
+    input.expectedOutputTokens ??
+    Math.max(128, input.requirements.minimum_output_tokens || 256);
 
   const rejected: RoutingDecision["rejected"] = [];
   const qualityIneligible: string[] = [];
@@ -90,7 +106,11 @@ export function chooseModel(input: {
 
   if (!candidates.length) return null;
 
-  candidates.sort((a, b) => a.estimated_cost_usd - b.estimated_cost_usd || b.estimated_quality - a.estimated_quality);
+  candidates.sort(
+    (a, b) =>
+      a.estimated_cost_usd - b.estimated_cost_usd ||
+      b.estimated_quality - a.estimated_quality,
+  );
   const best = candidates[0];
   const rationale = `Selected ${best.model_id} because capabilities satisfied, quality estimate = ${best.estimated_quality.toFixed(2)}, required quality = ${minQ.toFixed(2)}, expected cost = $${best.estimated_cost_usd.toFixed(6)}. Cheaper eligible alternatives did not satisfy quality or pricing constraints.`;
 

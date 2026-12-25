@@ -1,4 +1,4 @@
-"""Optimizer domain adapted from references/llm-cost-optimizer."""
+"""Optimizer domain: cost, requirements, and quality-aware routing."""
 
 from app.domain.optimizer.cost import CostEstimator
 from app.domain.optimizer.requirements import extract_requirements

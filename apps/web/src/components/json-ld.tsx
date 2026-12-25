@@ -1,4 +1,13 @@
-import { API_URL, DOCS_HOME, DOCS_URL, GITHUB_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
+import {
+  API_URL,
+  DOCS_HOME,
+  DOCS_URL,
+  GITHUB_URL,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  SITE_URL,
+} from "@/lib/site";
 
 export function JsonLd() {
   const graph = {
@@ -37,7 +46,8 @@ export function JsonLd() {
           "@type": "Offer",
           price: "0",
           priceCurrency: "USD",
-          description: "Bring your own OpenAI-compatible API keys. No routing fee.",
+          description:
+            "Bring your own OpenAI-compatible API keys. No routing fee.",
         },
         featureList: [
           "Difficulty classification",
@@ -60,7 +70,8 @@ export function JsonLd() {
         "@type": "WebAPI",
         "@id": `${SITE_URL}/#api`,
         name: `${SITE_NAME} API`,
-        description: "OpenAI-compatible chat completions gateway with routing metadata.",
+        description:
+          "OpenAI-compatible chat completions gateway with routing metadata.",
         documentation: `${DOCS_URL}/docs/api`,
         url: `${API_URL}/v1`,
         provider: { "@id": `${SITE_URL}/#organization` },

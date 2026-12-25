@@ -1,8 +1,17 @@
 import type { ChatMessage, Classification, Tier } from "./types";
 
-const HIGH_RISK = new Set(["system_design", "safety_sensitive", "code_debug", "reasoning"]);
+const HIGH_RISK = new Set([
+  "system_design",
+  "safety_sensitive",
+  "code_debug",
+  "reasoning",
+]);
 
-const TIER_RANK: Record<Tier, number> = { economy: 0, standard: 1, frontier: 2 };
+const TIER_RANK: Record<Tier, number> = {
+  economy: 0,
+  standard: 1,
+  frontier: 2,
+};
 
 function textFrom(messages: ChatMessage[]): string {
   return messages
@@ -35,7 +44,9 @@ export function classifyText(text: string): Classification {
   const features = {
     code_fence: /```/.test(text),
     code_kw:
-      /\b(def |class |function |import |fn |pub |async |goroutine|mutex|traceback)\b/i.test(text) ||
+      /\b(def |class |function |import |fn |pub |async |goroutine|mutex|traceback)\b/i.test(
+        text,
+      ) ||
       /\b(SELECT\b.+\bFROM\b|\bJOIN\b.+\bON\b|postgresql|\bpsql\b)/i.test(text),
     math: /(\$\$|\\frac|prove that|expected value|O\([nN]\)|\d+\s*[\*\^×x]\s*\d+|infinitely many|factorial|prime)/i.test(
       text,
@@ -75,7 +86,12 @@ export function classifyText(text: string): Classification {
   const complexity = complexityOf(features, category);
   const p_small_quality = pSmallQuality(features, category, complexity);
   const quality_risk = riskOf(category, complexity, p_small_quality);
-  const recommended_tier = recommendTier(p_small_quality, complexity, category, quality_risk);
+  const recommended_tier = recommendTier(
+    p_small_quality,
+    complexity,
+    category,
+    quality_risk,
+  );
   const signals = [
     features.code_fence,
     features.code_kw,
@@ -87,7 +103,9 @@ export function classifyText(text: string): Classification {
     features.multi_part,
   ].filter(Boolean).length;
   const confidence =
-    category === "factual_recall" && words < 16 ? 0.92 : Math.min(0.96, 0.55 + 0.1 * signals);
+    category === "factual_recall" && words < 16
+      ? 0.92
+      : Math.min(0.96, 0.55 + 0.1 * signals);
 
   return {
     complexity,
@@ -97,7 +115,9 @@ export function classifyText(text: string): Classification {
     quality_risk,
     p_small_quality,
     uncertainty: Number((1 - p_small_quality).toFixed(3)),
-    structured_output: Boolean(features.code_fence || (features.constraints as number) >= 1),
+    structured_output: Boolean(
+      features.code_fence || (features.constraints as number) >= 1,
+    ),
     context_tokens_est: Math.max(1, Math.round(text.length / 4)),
     rationale: `${category.replaceAll("_", " ")} L${complexity}. P(quality|small)=${p_small_quality}. Route to ${recommended_tier}.`,
     features,
@@ -120,7 +140,8 @@ function categoryOf(h: Record<string, unknown>): string {
   if (h.summarize) return "summarization";
   if (h.creative) return "creative";
   if (h.analysis || h.multi_part) return "analysis";
-  if ((h.words as number) < 28 && (h.question_marks as number) >= 1) return "factual_recall";
+  if ((h.words as number) < 28 && (h.question_marks as number) >= 1)
+    return "factual_recall";
   return (h.words as number) > 80 ? "analysis" : "factual_recall";
 }
 
@@ -142,11 +163,19 @@ function complexityOf(h: Record<string, unknown>, category: string): number {
   if (category === "safety_sensitive") score = Math.max(score, 4);
   if (category === "code_debug") score = Math.max(score, 4);
   if (category === "code_generation") score = Math.max(score, 3);
-  if (category === "analysis" && (h.multi_part || h.long_form)) score = Math.max(score, 3);
-  if (h.multi_part && (h.design || h.safety || h.analysis)) score = Math.max(score, 4);
+  if (category === "analysis" && (h.multi_part || h.long_form))
+    score = Math.max(score, 3);
+  if (h.multi_part && (h.design || h.safety || h.analysis))
+    score = Math.max(score, 4);
 
   // Keep trivial Q&A / chitchat cheap.
-  if (category === "factual_recall" && (h.words as number) < 28 && !h.design && !h.reason && !h.debug) {
+  if (
+    category === "factual_recall" &&
+    (h.words as number) < 28 &&
+    !h.design &&
+    !h.reason &&
+    !h.debug
+  ) {
     score = Math.min(score, 2);
   }
   if (
@@ -168,7 +197,11 @@ function complexityOf(h: Record<string, unknown>, category: string): number {
   return Math.max(1, Math.min(5, score));
 }
 
-function pSmallQuality(h: Record<string, unknown>, category: string, complexity: number): number {
+function pSmallQuality(
+  h: Record<string, unknown>,
+  category: string,
+  complexity: number,
+): number {
   let p = 0.96;
   if (h.design || category === "system_design") p -= 0.3;
   if (h.safety || category === "safety_sensitive") p -= 0.32;
@@ -182,12 +215,18 @@ function pSmallQuality(h: Record<string, unknown>, category: string, complexity:
   if ((h.constraints as number) >= 3) p -= 0.08;
   if (category === "code_generation") p -= 0.06;
   if (category === "analysis" && complexity >= 3) p -= 0.08;
-  if (category === "factual_recall" && (h.words as number) < 28) p = Math.max(p, 0.94);
-  if (category === "math" && (h.words as number) < 24 && !h.reason) p = Math.max(p, 0.9);
+  if (category === "factual_recall" && (h.words as number) < 28)
+    p = Math.max(p, 0.94);
+  if (category === "math" && (h.words as number) < 24 && !h.reason)
+    p = Math.max(p, 0.9);
   return Number(Math.min(0.99, Math.max(0.05, p)).toFixed(3));
 }
 
-function riskOf(category: string, complexity: number, p: number): Classification["quality_risk"] {
+function riskOf(
+  category: string,
+  complexity: number,
+  p: number,
+): Classification["quality_risk"] {
   if (HIGH_RISK.has(category) || complexity >= 5 || p < 0.72) return "high";
   if (complexity >= 3 || p < 0.9) return "medium";
   return "low";
@@ -210,11 +249,16 @@ function recommendTier(
   const fromComplexity = difficultyTier(complexity);
   let tier = maxTier(fromP, fromComplexity);
   if (risk === "high") tier = maxTier(tier, "standard");
-  if (["system_design", "reasoning", "safety_sensitive"].includes(category) && complexity >= 4) {
+  if (
+    ["system_design", "reasoning", "safety_sensitive"].includes(category) &&
+    complexity >= 4
+  ) {
     tier = maxTier(tier, complexity >= 5 ? "frontier" : "standard");
   }
-  if (category === "system_design" && complexity >= 4) tier = maxTier(tier, "frontier");
-  if (category === "reasoning" && complexity >= 4) tier = maxTier(tier, "standard");
+  if (category === "system_design" && complexity >= 4)
+    tier = maxTier(tier, "frontier");
+  if (category === "reasoning" && complexity >= 4)
+    tier = maxTier(tier, "standard");
   return tier;
 }
 

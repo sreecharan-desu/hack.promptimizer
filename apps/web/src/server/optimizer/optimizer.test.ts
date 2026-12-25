@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { checkCapabilities } from "./capabilities";
 import { estimateCost } from "./cost";
-import { estimateContextLength, estimatePricingPer1m, extractContextLength } from "./normalize";
+import {
+  estimateContextLength,
+  estimatePricingPer1m,
+  extractContextLength,
+} from "./normalize";
 import { buildPricing } from "./pricing";
 import { extractRequirements } from "./requirements";
 import { chooseModel } from "./router";
@@ -51,7 +55,10 @@ describe("optimizer core", () => {
       messages: [
         {
           role: "user",
-          content: [{ type: "text", text: "describe" }, { type: "image_url", image_url: { url: "x" } }],
+          content: [
+            { type: "text", text: "describe" },
+            { type: "image_url", image_url: { url: "x" } },
+          ],
         },
       ],
     });
@@ -114,7 +121,10 @@ describe("optimizer core", () => {
   });
 
   it("extracts nested context_length fields", () => {
-    assert.equal(extractContextLength({ model_spec: { context_length: 4096 } }), 4096);
+    assert.equal(
+      extractContextLength({ model_spec: { context_length: 4096 } }),
+      4096,
+    );
     assert.equal(extractContextLength({ max_model_len: 8192 }), 8192);
   });
 });

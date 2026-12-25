@@ -22,37 +22,56 @@ export async function assertPublicProviderUrl(raw: string): Promise<string> {
   try {
     url = new URL(raw.trim());
   } catch {
-    throw Object.assign(new Error("Provider URL is not valid."), { status: 400 });
+    throw Object.assign(new Error("Provider URL is not valid."), {
+      status: 400,
+    });
   }
   if (url.username || url.password) {
-    throw Object.assign(new Error("Provider URL cannot include credentials."), { status: 400 });
+    throw Object.assign(new Error("Provider URL cannot include credentials."), {
+      status: 400,
+    });
   }
   const host = url.hostname.replace(/\.$/, "").toLowerCase();
   const devLocal =
     process.env.NODE_ENV !== "production" &&
     (host === "localhost" || host === "127.0.0.1" || host === "::1");
   if (url.protocol !== "https:" && !(devLocal && url.protocol === "http:")) {
-    throw Object.assign(new Error("Provider URL must use https."), { status: 400 });
+    throw Object.assign(new Error("Provider URL must use https."), {
+      status: 400,
+    });
   }
   if (!devLocal && (isBlockedHost(host) || isPrivateAddress(host))) {
-    throw Object.assign(new Error("Provider URL must be a public https host."), { status: 400 });
+    throw Object.assign(
+      new Error("Provider URL must be a public https host."),
+      { status: 400 },
+    );
   }
   if (!devLocal && !isIP(host) && !skipDnsCheck()) {
     let records: Array<{ address: string }>;
     try {
       records = await lookup(host, { all: true, verbatim: true });
     } catch {
-      throw Object.assign(new Error("Provider host could not be resolved."), { status: 400 });
+      throw Object.assign(new Error("Provider host could not be resolved."), {
+        status: 400,
+      });
     }
-    if (records.length === 0 || records.some((record) => isPrivateAddress(record.address))) {
-      throw Object.assign(new Error("Provider URL must be a public https host."), { status: 400 });
+    if (
+      records.length === 0 ||
+      records.some((record) => isPrivateAddress(record.address))
+    ) {
+      throw Object.assign(
+        new Error("Provider URL must be a public https host."),
+        { status: 400 },
+      );
     }
   }
   return canonicalProviderUrl(url.toString());
 }
 
 function skipDnsCheck() {
-  return process.env.NODE_TEST_CONTEXT != null || process.env.NODE_ENV === "test";
+  return (
+    process.env.NODE_TEST_CONTEXT != null || process.env.NODE_ENV === "test"
+  );
 }
 
 function isBlockedHost(host: string) {
@@ -67,14 +86,20 @@ function isBlockedHost(host: string) {
 function isPrivateAddress(address: string): boolean {
   const raw = address.replace(/^\[|\]$/g, "").toLowerCase();
   if (raw === "::1" || raw === "0:0:0:0:0:0:0:1") return true;
-  if (raw.startsWith("fe80:") || raw.startsWith("fc") || raw.startsWith("fd")) return true;
+  if (raw.startsWith("fe80:") || raw.startsWith("fc") || raw.startsWith("fd"))
+    return true;
   const mapped = raw.startsWith("::ffff:") ? raw.slice("::ffff:".length) : raw;
   if (/^\d+$/.test(mapped)) {
     const n = Number(mapped);
-    if (Number.isSafeInteger(n) && n >= 0 && n <= 0xffffffff) return isPrivateV4(n);
+    if (Number.isSafeInteger(n) && n >= 0 && n <= 0xffffffff)
+      return isPrivateV4(n);
   }
   const parts = mapped.split(".");
-  if (parts.length !== 4 || parts.some((part) => !/^\d+$/.test(part) || Number(part) > 255)) return false;
+  if (
+    parts.length !== 4 ||
+    parts.some((part) => !/^\d+$/.test(part) || Number(part) > 255)
+  )
+    return false;
   const n = parts.reduce((acc, part) => (acc << 8) + Number(part), 0) >>> 0;
   return isPrivateV4(n);
 }
