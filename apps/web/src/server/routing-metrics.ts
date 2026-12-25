@@ -1,7 +1,11 @@
 /** RouteLLM-style routing metrics: PGR, APGR, CPT, difficulty buckets. */
 
 /** Break-even escalation rate: routing loses when e > 1 - (Cs + Cj) / Cl. */
-export function breakEvenEscalationRate(smallCost: number, frontierCost: number, gateCost = 0) {
+export function breakEvenEscalationRate(
+  smallCost: number,
+  frontierCost: number,
+  gateCost = 0,
+) {
   if (!(frontierCost > 0)) return 0;
   return Math.max(0, Math.min(1, 1 - (smallCost + gateCost) / frontierCost));
 }
@@ -15,9 +19,14 @@ export function difficultyBucket(d: number): DifficultyBucket {
 }
 
 /** Performance Gap Recovered: (router - weak) / (strong - weak). */
-export function pgr(routerQuality: number, weakQuality: number, strongQuality: number) {
+export function pgr(
+  routerQuality: number,
+  weakQuality: number,
+  strongQuality: number,
+) {
   const denom = strongQuality - weakQuality;
-  if (Math.abs(denom) < 1e-9) return routerQuality >= strongQuality - 1e-9 ? 1 : 0;
+  if (Math.abs(denom) < 1e-9)
+    return routerQuality >= strongQuality - 1e-9 ? 1 : 0;
   return (routerQuality - weakQuality) / denom;
 }
 
@@ -25,9 +34,15 @@ export function pgr(routerQuality: number, weakQuality: number, strongQuality: n
  * Average PGR across a sweep of frontier-call fractions.
  * points: [{ frontier_call_pct: 0..1, quality }] sorted by frontier_call_pct.
  */
-export function apgr(points: Array<{ frontier_call_pct: number; quality: number }>, weak: number, strong: number) {
+export function apgr(
+  points: Array<{ frontier_call_pct: number; quality: number }>,
+  weak: number,
+  strong: number,
+) {
   if (!points.length) return 0;
-  const sorted = [...points].sort((a, b) => a.frontier_call_pct - b.frontier_call_pct);
+  const sorted = [...points].sort(
+    (a, b) => a.frontier_call_pct - b.frontier_call_pct,
+  );
   let area = 0;
   for (let i = 1; i < sorted.length; i += 1) {
     const x0 = sorted[i - 1].frontier_call_pct;
@@ -46,23 +61,54 @@ export function cpt(
   strong: number,
   targetFraction: number,
 ) {
-  const sorted = [...points].sort((a, b) => a.frontier_call_pct - b.frontier_call_pct);
+  const sorted = [...points].sort(
+    (a, b) => a.frontier_call_pct - b.frontier_call_pct,
+  );
   for (const pt of sorted) {
-    if (pgr(pt.quality, weak, strong) >= targetFraction) return pt.frontier_call_pct;
+    if (pgr(pt.quality, weak, strong) >= targetFraction)
+      return pt.frontier_call_pct;
   }
   return 1;
 }
 
 export function bucketStats(
-  rows: Array<{ difficulty: number; quality_routed: number; quality_frontier: number }>,
+  rows: Array<{
+    difficulty: number;
+    quality_routed: number;
+    quality_frontier: number;
+  }>,
 ) {
   const buckets: Record<
     DifficultyBucket,
-    { n: number; avg_routed: number; avg_frontier: number; worst_regression: number; deltas: number[] }
+    {
+      n: number;
+      avg_routed: number;
+      avg_frontier: number;
+      worst_regression: number;
+      deltas: number[];
+    }
   > = {
-    easy: { n: 0, avg_routed: 0, avg_frontier: 0, worst_regression: 0, deltas: [] },
-    medium: { n: 0, avg_routed: 0, avg_frontier: 0, worst_regression: 0, deltas: [] },
-    hard: { n: 0, avg_routed: 0, avg_frontier: 0, worst_regression: 0, deltas: [] },
+    easy: {
+      n: 0,
+      avg_routed: 0,
+      avg_frontier: 0,
+      worst_regression: 0,
+      deltas: [],
+    },
+    medium: {
+      n: 0,
+      avg_routed: 0,
+      avg_frontier: 0,
+      worst_regression: 0,
+      deltas: [],
+    },
+    hard: {
+      n: 0,
+      avg_routed: 0,
+      avg_frontier: 0,
+      worst_regression: 0,
+      deltas: [],
+    },
   };
   for (const row of rows) {
     const b = difficultyBucket(row.difficulty);
@@ -101,7 +147,8 @@ export function buildFrontierCurve(
     gaps.sort((a, b) => b.gap - a.gap);
     const useStrong = new Set(gaps.slice(0, k).map((g) => g.i));
     let sum = 0;
-    for (let i = 0; i < n; i += 1) sum += useStrong.has(i) ? strongScores[i] : weakScores[i];
+    for (let i = 0; i < n; i += 1)
+      sum += useStrong.has(i) ? strongScores[i] : weakScores[i];
     points.push({ frontier_call_pct: frac, quality: sum / n });
   }
   return points;

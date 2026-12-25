@@ -1,7 +1,16 @@
 import type { MetadataRoute } from "next";
 import { DOCS_URL, SITE_URL } from "@/lib/site";
 
-const mainPaths = ["", "/console", "/portal", "/account", "/login", "/signup", "/privacy", "/terms"];
+const mainPaths = [
+  "",
+  "/console",
+  "/portal",
+  "/account",
+  "/login",
+  "/signup",
+  "/privacy",
+  "/terms",
+];
 
 const docsPaths = [
   "/docs",
@@ -25,7 +34,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${SITE_URL}${path || "/"}`,
     lastModified: now,
     changeFrequency: path === "" ? "daily" : "monthly",
-    priority: path === "" ? 1 : path === "/console" || path === "/portal" ? 0.7 : 0.5,
+    priority:
+      path === "" ? 1 : path === "/console" || path === "/portal" ? 0.7 : 0.5,
   }));
   const docs: MetadataRoute.Sitemap = docsPaths.map((path) => ({
     url: `${DOCS_URL}${path}`,

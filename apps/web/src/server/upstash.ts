@@ -39,7 +39,10 @@ export function cacheScope(owner?: string | null) {
 }
 
 /** Per-user / per-session cache key — never share completions across accounts. */
-export function userCacheKey(owner: string | null | undefined, ...parts: string[]) {
+export function userCacheKey(
+  owner: string | null | undefined,
+  ...parts: string[]
+) {
   return ["pm", "u", cacheScope(owner), ...parts].join(":");
 }
 
@@ -58,7 +61,10 @@ async function trackKey(owner: string | null | undefined, key: string) {
   }
   const existing = (memory.get(setKey)?.value as string[] | undefined) ?? [];
   if (!existing.includes(key)) existing.push(key);
-  memory.set(setKey, { exp: Date.now() + Math.max(ttl() * 2, 7200) * 1000, value: existing });
+  memory.set(setKey, {
+    exp: Date.now() + Math.max(ttl() * 2, 7200) * 1000,
+    value: existing,
+  });
 }
 
 export async function cacheGet<T>(key: string): Promise<T | undefined> {
@@ -80,7 +86,11 @@ export async function cacheGet<T>(key: string): Promise<T | undefined> {
   return item.value as T;
 }
 
-export async function cacheSet(key: string, value: unknown, opts?: { owner?: string | null; ttlSeconds?: number }) {
+export async function cacheSet(
+  key: string,
+  value: unknown,
+  opts?: { owner?: string | null; ttlSeconds?: number },
+) {
   const packed = JSON.stringify(value);
   const exp = opts?.ttlSeconds ?? ttl();
   const remote = rest();
@@ -91,14 +101,19 @@ export async function cacheSet(key: string, value: unknown, opts?: { owner?: str
   }
   const owner =
     opts?.owner ??
-    (/^pm:u:([^:]+):/.exec(key)?.[1] && /^pm:u:([^:]+):/.exec(key)![1] !== "anon"
+    (/^pm:u:([^:]+):/.exec(key)?.[1] &&
+    /^pm:u:([^:]+):/.exec(key)![1] !== "anon"
       ? /^pm:u:([^:]+):/.exec(key)![1]
       : null);
   if (owner) await trackKey(owner, key);
 }
 
 /** Back-compat helper. */
-export async function cacheSetTracked(owner: string | null | undefined, key: string, value: unknown) {
+export async function cacheSetTracked(
+  owner: string | null | undefined,
+  key: string,
+  value: unknown,
+) {
   await cacheSet(key, value, { owner });
 }
 
@@ -127,17 +142,18 @@ export async function clearOwnerCaches(owner: string | null | undefined) {
   if (!owner?.trim()) return { deleted: 0 };
   const scope = cacheScope(owner);
   const setKey = ownerKeyset(owner);
-  const fixed = [
-    userCacheKey(owner, "semantic", "index"),
-    setKey,
-  ];
+  const fixed = [userCacheKey(owner, "semantic", "index"), setKey];
 
   let tracked: string[] = [];
   const remote = rest();
   if (remote) {
-    tracked = ((await command<string[]>("SMEMBERS", setKey)) ?? []).filter(Boolean);
+    tracked = ((await command<string[]>("SMEMBERS", setKey)) ?? []).filter(
+      Boolean,
+    );
   } else {
-    tracked = ((memory.get(setKey)?.value as string[] | undefined) ?? []).slice();
+    tracked = (
+      (memory.get(setKey)?.value as string[] | undefined) ?? []
+    ).slice();
   }
 
   // SCAN fallback for any untracked keys (best-effort).
@@ -145,7 +161,14 @@ export async function clearOwnerCaches(owner: string | null | undefined) {
   if (remote) {
     let cursor = "0";
     do {
-      const res = await command<[string, string[]]>("SCAN", cursor, "MATCH", `pm:u:${scope}:*`, "COUNT", 200);
+      const res = await command<[string, string[]]>(
+        "SCAN",
+        cursor,
+        "MATCH",
+        `pm:u:${scope}:*`,
+        "COUNT",
+        200,
+      );
       if (!res) break;
       cursor = String(res[0] ?? "0");
       scanned.push(...(res[1] ?? []));
@@ -160,7 +183,9 @@ export async function clearOwnerCaches(owner: string | null | undefined) {
   if (all.length) await cacheDel(...all);
 
   try {
-    const { deleteSemanticByOwner, qdrantConfigured } = await import("./qdrant-semantic");
+    const { deleteSemanticByOwner, qdrantConfigured } = await import(
+      "./qdrant-semantic"
+    );
     if (qdrantConfigured()) await deleteSemanticByOwner(owner);
   } catch {
     /* qdrant optional */

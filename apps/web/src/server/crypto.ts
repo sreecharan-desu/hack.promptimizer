@@ -1,4 +1,11 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from "crypto";
 
 function secret(name: string) {
   const value = process.env[name];
@@ -7,7 +14,9 @@ function secret(name: string) {
 }
 
 export function hashToken(value: string) {
-  return createHash("sha256").update(`${secret("AUTH_SECRET")}:${value}`).digest("hex");
+  return createHash("sha256")
+    .update(`${secret("AUTH_SECRET")}:${value}`)
+    .digest("hex");
 }
 
 export function hashPassword(password: string) {
@@ -39,9 +48,16 @@ export function encryptText(plain: string) {
 export function decryptText(payload: string) {
   if (!payload) return "";
   const [ivHex, tagHex, dataHex] = payload.split(".");
-  const decipher = createDecipheriv("aes-256-gcm", encKey(), Buffer.from(ivHex, "hex"));
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    encKey(),
+    Buffer.from(ivHex, "hex"),
+  );
   decipher.setAuthTag(Buffer.from(tagHex, "hex"));
-  return Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]).toString("utf8");
+  return Buffer.concat([
+    decipher.update(Buffer.from(dataHex, "hex")),
+    decipher.final(),
+  ]).toString("utf8");
 }
 
 export function newId(prefix: string) {

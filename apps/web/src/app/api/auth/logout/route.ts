@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { clearSessionCookie, getCurrentUser } from "@/server/account";
-import { accountSessionId, destroySession, invalidateOwnerCaches } from "@/server/engine";
+import {
+  accountSessionId,
+  destroySession,
+  invalidateOwnerCaches,
+} from "@/server/engine";
 
 export async function POST() {
   const user = await getCurrentUser().catch(() => null);

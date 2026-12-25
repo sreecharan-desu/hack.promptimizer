@@ -5,11 +5,14 @@ export const OAUTH_COOKIE = "pmz_oauth";
 
 /** Canonical site origin. Never taken from Host or X-Forwarded-Host. */
 export function siteOrigin(_request?: NextRequest) {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.WEB_ORIGIN?.trim();
+  const configured =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.WEB_ORIGIN?.trim();
   if (configured) return configured.replace(/\/$/, "");
 
-  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-  if (vercel) return `https://${vercel.replace(/^https?:\/\//, "")}`.replace(/\/$/, "");
+  const vercel =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  if (vercel)
+    return `https://${vercel.replace(/^https?:\/\//, "")}`.replace(/\/$/, "");
   if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
   return "https://www.promptimizer.site";
 }

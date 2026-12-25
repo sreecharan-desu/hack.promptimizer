@@ -23,7 +23,10 @@ afterEach(() => {
 async function connectFakeProvider() {
   process.env.QUALITY_GUARD = "false";
   const chats: Array<{ url: string; body: string }> = [];
-  (globalThis as any).fetch = async (url: unknown, init?: { body?: string }) => {
+  (globalThis as any).fetch = async (
+    url: unknown,
+    init?: { body?: string },
+  ) => {
     const target = String(url);
     if (target.endsWith("/models")) {
       return jsonResponse({ object: "list", data: [{ id: "fake-mini" }] });
@@ -34,12 +37,21 @@ async function connectFakeProvider() {
       object: "chat.completion",
       created: 1,
       model: "fake-mini",
-      choices: [{ index: 0, message: { role: "assistant", content: "ok from fake provider" }, finish_reason: "stop" }],
+      choices: [
+        {
+          index: 0,
+          message: { role: "assistant", content: "ok from fake provider" },
+          finish_reason: "stop",
+        },
+      ],
       usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
     });
   };
   const sid = `sess_chat_${Date.now()}_${Math.random().toString(16).slice(2)}`;
-  await createByokSession({ base_url: "https://fake.provider.test/v1", api_key: "k" }, sid);
+  await createByokSession(
+    { base_url: "https://fake.provider.test/v1", api_key: "k" },
+    sid,
+  );
   return { sid, chats };
 }
 
@@ -52,7 +64,9 @@ async function postChat(sid: string, body: string) {
     },
     body,
   });
-  return POST(request, { params: Promise.resolve({ path: ["chat", "completions"] }) });
+  return POST(request, {
+    params: Promise.resolve({ path: ["chat", "completions"] }),
+  });
 }
 
 describe("chat completions gateway", () => {

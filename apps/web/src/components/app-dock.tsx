@@ -60,7 +60,9 @@ export function AppDock({ activeTab, onTabChange }: AppDockProps) {
           {[...CONSOLE_TABS, ...APP_LINKS].map((item) => {
             const active = activeTab === item.id;
             const className = `flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[1rem] px-1 py-1.5 text-[10px] font-bold tracking-tight transition-colors duration-150 ${
-              active ? "bg-primary/90 text-background" : "text-primary/45 hover:bg-primary/[0.06] hover:text-primary"
+              active
+                ? "bg-primary/90 text-background"
+                : "text-primary/45 hover:bg-primary/[0.06] hover:text-primary"
             }`;
             const inner = (
               <>
@@ -68,7 +70,12 @@ export function AppDock({ activeTab, onTabChange }: AppDockProps) {
                 <span className="leading-none">{item.label}</span>
               </>
             );
-            if (onTabChange && (item.id === "connect" || item.id === "fleet" || item.id === "play")) {
+            if (
+              onTabChange &&
+              (item.id === "connect" ||
+                item.id === "fleet" ||
+                item.id === "play")
+            ) {
               return (
                 <button
                   key={item.id}
@@ -120,7 +127,9 @@ function RailItem({
     <>
       <span
         className={`flex size-9 items-center justify-center rounded-full transition-colors duration-150 ${
-          active ? "bg-accent/70 text-background" : "group-hover:bg-primary/[0.06]"
+          active
+            ? "bg-accent/70 text-background"
+            : "group-hover:bg-primary/[0.06]"
         }`}
       >
         <DockIcon tab={id} className="size-[18px]" />
@@ -145,7 +154,13 @@ function RailItem({
   }
 
   return (
-    <Link href={href} title={label} aria-label={label} aria-current={active ? "page" : undefined} className={className}>
+    <Link
+      href={href}
+      title={label}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      className={className}
+    >
       {inner}
     </Link>
   );

@@ -27,7 +27,10 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <AuthPanel title="Forgot password" dek="We’ll email a reset link if that address has a password.">
+    <AuthPanel
+      title="Forgot password"
+      dek="We’ll email a reset link if that address has a password."
+    >
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
           <span className="text-sm text-secondary">Email</span>

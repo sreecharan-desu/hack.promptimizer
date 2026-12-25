@@ -30,7 +30,9 @@ export function Sparkline({
   const w = 160;
   const h = 48;
   if (values.length < 2) {
-    return <svg viewBox={`0 0 ${w} ${h}`} className={className} aria-hidden="true" />;
+    return (
+      <svg viewBox={`0 0 ${w} ${h}`} className={className} aria-hidden="true" />
+    );
   }
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -43,9 +45,21 @@ export function Sparkline({
   const line = pts.map(([x, y]) => `${x},${y}`).join(" ");
   const area = `0,${h} ${line} ${w},${h}`;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className={`h-12 w-full ${className}`} preserveAspectRatio="none" aria-hidden="true">
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className={`h-12 w-full ${className}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
       <polygon points={area} fill={fill} stroke="none" />
-      <polyline points={line} fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline
+        points={line}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -62,7 +76,10 @@ export function MiniBars({
 }) {
   const max = Math.max(...values, 1e-9);
   return (
-    <div className={`flex h-12 items-end gap-1 ${className}`} aria-hidden="true">
+    <div
+      className={`flex h-12 items-end gap-1 ${className}`}
+      aria-hidden="true"
+    >
       {values.map((v, i) => {
         const tall = Math.max(8, (v / max) * 100);
         const last = highlightLast && i === values.length - 1;
@@ -96,8 +113,20 @@ export function Donut({
   let offset = 0;
   return (
     <div className="relative inline-flex" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="hsl(var(--primary) / 0.08)" strokeWidth={thickness} />
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        aria-hidden="true"
+      >
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="hsl(var(--primary) / 0.08)"
+          strokeWidth={thickness}
+        />
         {slices.map((slice) => {
           const len = (slice.value / total) * c;
           const el = (
@@ -120,17 +149,30 @@ export function Donut({
         })}
       </svg>
       {center ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{center}</div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          {center}
+        </div>
       ) : null}
     </div>
   );
 }
 
-export function Meter({ value, className = "" }: { value: number; className?: string }) {
+export function Meter({
+  value,
+  className = "",
+}: {
+  value: number;
+  className?: string;
+}) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
-    <div className={`h-1.5 overflow-hidden rounded-full bg-primary/10 ${className}`}>
-      <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${clamped}%` }} />
+    <div
+      className={`h-1.5 overflow-hidden rounded-full bg-primary/10 ${className}`}
+    >
+      <div
+        className="h-full rounded-full bg-accent transition-[width] duration-500"
+        style={{ width: `${clamped}%` }}
+      />
     </div>
   );
 }
@@ -148,8 +190,12 @@ export function MetricCard({
 }) {
   return (
     <div className="metric-surface rounded-2xl p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-secondary">{label}</p>
-      <p className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-primary tabular">{value}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-secondary">
+        {label}
+      </p>
+      <p className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-primary tabular">
+        {value}
+      </p>
       {hint ? <p className="mt-1 text-sm text-secondary">{hint}</p> : null}
       {children ? <div className="mt-4">{children}</div> : null}
     </div>
@@ -171,7 +217,9 @@ export function Pill({
     accent: "bg-accent/[0.14] text-accent",
   } as const;
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}
+    >
       {children}
     </span>
   );

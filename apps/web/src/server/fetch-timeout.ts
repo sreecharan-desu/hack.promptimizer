@@ -11,7 +11,10 @@ export async function fetchWithTimeout(
     const parent = init.signal;
     if (parent) {
       if (parent.aborted) controller.abort();
-      else parent.addEventListener("abort", () => controller.abort(), { once: true });
+      else
+        parent.addEventListener("abort", () => controller.abort(), {
+          once: true,
+        });
     }
     return await fetch(input, { ...init, signal: controller.signal });
   } catch (err) {

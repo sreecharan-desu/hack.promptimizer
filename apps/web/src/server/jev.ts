@@ -65,14 +65,19 @@ function confidenceOf(value: unknown): number | null {
 }
 
 function publicError(error: unknown): string {
-  const raw = error instanceof Error ? `${error.name}: ${error.message}` : "request failed";
+  const raw =
+    error instanceof Error
+      ? `${error.name}: ${error.message}`
+      : "request failed";
   const key = apiKey();
   const redacted = key ? raw.split(key).join("[redacted]") : raw;
   return redacted.slice(0, 180);
 }
 
 /** One System One call for task type and difficulty. Returns null on any failure. */
-export async function classifyRequestWithJev(userQuery: string): Promise<JevRequestClassification | null> {
+export async function classifyRequestWithJev(
+  userQuery: string,
+): Promise<JevRequestClassification | null> {
   const jev = jevClient();
   if (!jev) return null;
   const query = userQuery.trim();
@@ -82,22 +87,32 @@ export async function classifyRequestWithJev(userQuery: string): Promise<JevRequ
     const response = await jev.systemOne({
       state: { user_query: query.slice(0, 12_000) },
       questions: {
-        task_type: choice("What is the primary task the user is asking the LLM to perform?", {
-          factual_qa: "A short factual question with a known answer.",
-          summarization: "Condense, recap, or shorten existing text.",
-          extraction: "Pull specific fields, entities, or structured data out of text.",
-          coding: "Write, edit, or explain code, SQL, or configuration.",
-          debugging: "Find, explain, or fix a bug, error, race, or stack trace.",
-          reasoning: "Multi-step logic, proofs, math, or planning that must be worked through.",
-          long_context: "The request is dominated by a very long document the model must read.",
-          vision: "The request depends on understanding an image.",
-          general: "None of the other tasks is clearly primary.",
-        }),
-        difficulty: choice("How difficult is this request for a capable LLM to solve correctly?", {
-          easy: "A capable model should answer this reliably. Cheaper models are appropriate.",
-          medium: "Needs a competent model, but not the strongest available.",
-          hard: "Easy to get wrong: multi-step, ambiguous, or high-stakes. Needs a stronger model, not necessarily the most expensive.",
-        }),
+        task_type: choice(
+          "What is the primary task the user is asking the LLM to perform?",
+          {
+            factual_qa: "A short factual question with a known answer.",
+            summarization: "Condense, recap, or shorten existing text.",
+            extraction:
+              "Pull specific fields, entities, or structured data out of text.",
+            coding: "Write, edit, or explain code, SQL, or configuration.",
+            debugging:
+              "Find, explain, or fix a bug, error, race, or stack trace.",
+            reasoning:
+              "Multi-step logic, proofs, math, or planning that must be worked through.",
+            long_context:
+              "The request is dominated by a very long document the model must read.",
+            vision: "The request depends on understanding an image.",
+            general: "None of the other tasks is clearly primary.",
+          },
+        ),
+        difficulty: choice(
+          "How difficult is this request for a capable LLM to solve correctly?",
+          {
+            easy: "A capable model should answer this reliably. Cheaper models are appropriate.",
+            medium: "Needs a competent model, but not the strongest available.",
+            hard: "Easy to get wrong: multi-step, ambiguous, or high-stakes. Needs a stronger model, not necessarily the most expensive.",
+          },
+        ),
       },
     });
 
@@ -107,7 +122,12 @@ export async function classifyRequestWithJev(userQuery: string): Promise<JevRequ
     const difficultyChoice = String(difficulty?.choice ?? "");
     const taskConfidence = confidenceOf(task?.confidence);
     const difficultyConfidence = confidenceOf(difficulty?.confidence);
-    if (!isTaskType(taskChoice) || !isDifficulty(difficultyChoice) || taskConfidence == null || difficultyConfidence == null) {
+    if (
+      !isTaskType(taskChoice) ||
+      !isDifficulty(difficultyChoice) ||
+      taskConfidence == null ||
+      difficultyConfidence == null
+    ) {
       console.warn("[jev] unexpected answer; using local classifier");
       return null;
     }
@@ -120,7 +140,9 @@ export async function classifyRequestWithJev(userQuery: string): Promise<JevRequ
       available: true,
     };
   } catch (error) {
-    console.warn(`[jev] classification failed; using local classifier (${publicError(error)})`);
+    console.warn(
+      `[jev] classification failed; using local classifier (${publicError(error)})`,
+    );
     return null;
   }
 }

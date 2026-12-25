@@ -23,7 +23,10 @@ function run(command, cwd = root) {
 
 function runCapture(command) {
   try {
-    return execSync(command, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    return execSync(command, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
   } catch {
     return null;
   }
@@ -58,9 +61,12 @@ function tarballUrl(name, version) {
 
 function httpStatus(url) {
   try {
-    return execSync(`curl -sL -o /dev/null -w "%{http_code}" --max-time 20 ${JSON.stringify(url)}`, {
-      encoding: "utf8",
-    }).trim();
+    return execSync(
+      `curl -sL -o /dev/null -w "%{http_code}" --max-time 20 ${JSON.stringify(url)}`,
+      {
+        encoding: "utf8",
+      },
+    ).trim();
   } catch {
     return "000";
   }
@@ -74,7 +80,11 @@ function installable(name, version) {
   if (!tarballOk(name, version)) return false;
   const dir = mkdtempSync(join(tmpdir(), "pmz-npm-"));
   try {
-    return Boolean(runCapture(`npm pack ${name}@${version} --pack-destination ${JSON.stringify(dir)}`));
+    return Boolean(
+      runCapture(
+        `npm pack ${name}@${version} --pack-destination ${JSON.stringify(dir)}`,
+      ),
+    );
   } catch {
     return false;
   } finally {
@@ -109,7 +119,8 @@ function cmp(a, b) {
   const left = a.split(".").map(Number);
   const right = b.split(".").map(Number);
   for (let i = 0; i < 3; i += 1) {
-    if ((left[i] || 0) !== (right[i] || 0)) return (left[i] || 0) - (right[i] || 0);
+    if ((left[i] || 0) !== (right[i] || 0))
+      return (left[i] || 0) - (right[i] || 0);
   }
   return 0;
 }
@@ -133,7 +144,11 @@ function highestPublishedVersion(name) {
 
 function allocateVersion(name, local) {
   const highest = highestPublishedVersion(name);
-  let version = highest ? (cmp(local, highest) > 0 ? local : bumpPatch(highest)) : local;
+  let version = highest
+    ? cmp(local, highest) > 0
+      ? local
+      : bumpPatch(highest)
+    : local;
   for (let i = 0; i < 50 && versionExists(name, version); i += 1) {
     console.warn(`${name}@${version} already on registry — bumping`);
     version = bumpPatch(version);
@@ -148,7 +163,9 @@ function setDistTag(name, version, tag) {
 
 function isPublishConflict(err) {
   const msg = String(err?.message || err);
-  return /previously published|cannot publish over|EPUBLISHCONFLICT|E403/i.test(msg);
+  return /previously published|cannot publish over|EPUBLISHCONFLICT|E403/i.test(
+    msg,
+  );
 }
 
 function lastInstallableVersion(name, exclude) {
@@ -166,12 +183,21 @@ function ensureLatestInstallable(name) {
   if (!latest) return null;
 
   if (!installable(name, latest)) {
-    if (!waitUntilInstallable(name, latest, { attempts: 4, label: "latest-quick" })) {
+    if (
+      !waitUntilInstallable(name, latest, {
+        attempts: 4,
+        label: "latest-quick",
+      })
+    ) {
       const fallback = lastInstallableVersion(name, latest);
       if (!fallback) {
-        throw new Error(`${name}@${latest} is @latest but not installable, and no fallback found`);
+        throw new Error(
+          `${name}@${latest} is @latest but not installable, and no fallback found`,
+        );
       }
-      console.warn(`Protecting installs: ${name}@latest ${latest} not ready → ${fallback}`);
+      console.warn(
+        `Protecting installs: ${name}@latest ${latest} not ready → ${fallback}`,
+      );
       setDistTag(name, fallback, "latest");
       return fallback;
     }
@@ -184,7 +210,9 @@ function ensureLatestInstallable(name) {
     if (!tarballOk(name, v)) continue;
     const current = publishedLatest(name);
     if (v !== current) {
-      console.log(`Promoting ${name}@latest ${current} → ${v} (newer installable)`);
+      console.log(
+        `Promoting ${name}@latest ${current} → ${v} (newer installable)`,
+      );
       setDistTag(name, v, "latest");
     }
     return v;
@@ -208,20 +236,31 @@ function settlePendingRelease(name) {
     setDistTag(name, pending, "latest");
     return { name, version: pending, skipped: true, ok: true, promoted: true };
   }
-  console.log(`${name}@${pending} (${RELEASE_TAG}) still settling — waiting before any new publish`);
-  if (waitUntilInstallable(name, pending, { attempts: 8, label: "pending-release" })) {
+  console.log(
+    `${name}@${pending} (${RELEASE_TAG}) still settling — waiting before any new publish`,
+  );
+  if (
+    waitUntilInstallable(name, pending, {
+      attempts: 8,
+      label: "pending-release",
+    })
+  ) {
     setDistTag(name, pending, "latest");
     return { name, version: pending, skipped: true, ok: true, promoted: true };
   }
   // CDN may have caught up during the wait window — prefer promote over stacking.
   if (installable(name, pending)) {
-    console.log(`${name}@${pending} became installable — promoting instead of publishing again`);
+    console.log(
+      `${name}@${pending} became installable — promoting instead of publishing again`,
+    );
     setDistTag(name, pending, "latest");
     return { name, version: pending, skipped: true, ok: true, promoted: true };
   }
   const safe = ensureLatestInstallable(name);
   if (safe && safe !== pending) {
-    console.warn(`Abandoning unsettled ${name}@${pending}; ${RELEASE_TAG} → ${safe}`);
+    console.warn(
+      `Abandoning unsettled ${name}@${pending}; ${RELEASE_TAG} → ${safe}`,
+    );
     try {
       setDistTag(name, safe, RELEASE_TAG);
     } catch (err) {
@@ -232,7 +271,9 @@ function settlePendingRelease(name) {
 }
 
 function finalizePublish(name, version) {
-  if (waitUntilInstallable(name, version, { attempts: 8, label: "post-publish" })) {
+  if (
+    waitUntilInstallable(name, version, { attempts: 8, label: "post-publish" })
+  ) {
     setDistTag(name, version, "latest");
     return true;
   }
@@ -263,15 +304,20 @@ function publishPackage(name, dir) {
   try {
     for (let attempt = 1; attempt <= MAX_PUBLISH_ATTEMPTS; attempt += 1) {
       writePkg(dir, { ...pkg, ...publishedFields, version });
-      console.log(`${name} ${version} (attempt ${attempt}/${MAX_PUBLISH_ATTEMPTS})`);
+      console.log(
+        `${name} ${version} (attempt ${attempt}/${MAX_PUBLISH_ATTEMPTS})`,
+      );
 
       try {
         run(`npm publish --access public --tag ${RELEASE_TAG}`, dir);
         finalizePublish(name, version);
         return { name, version, skipped: false, ok: true };
       } catch (err) {
-        if (!isPublishConflict(err) || attempt === MAX_PUBLISH_ATTEMPTS) throw err;
-        console.warn(`${name}@${version} publish conflict — bumping and retrying`);
+        if (!isPublishConflict(err) || attempt === MAX_PUBLISH_ATTEMPTS)
+          throw err;
+        console.warn(
+          `${name}@${version} publish conflict — bumping and retrying`,
+        );
         version = bumpPatch(version);
         while (versionExists(name, version)) version = bumpPatch(version);
       }
@@ -327,7 +373,10 @@ const latestOk = packages.every(([name]) => {
     return false;
   }
   // Brief wait for the healed tag; prefer any installable over failing CI.
-  if (v && waitUntilInstallable(name, v, { attempts: 5, label: "final-latest" })) {
+  if (
+    v &&
+    waitUntilInstallable(name, v, { attempts: 5, label: "final-latest" })
+  ) {
     console.log(`${name}@${v} latest-installable=true`);
     return true;
   }

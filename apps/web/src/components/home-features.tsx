@@ -48,14 +48,20 @@ export function HomeFeatures() {
               <span className="flex size-10 items-center justify-center rounded-[0.9rem] border border-border bg-background text-accent">
                 <Icon className="size-[18px]" strokeWidth={1.75} />
               </span>
-              <span className="font-mono text-[11px] font-semibold tabular-nums text-secondary/70">{feature.step}</span>
+              <span className="font-mono text-[11px] font-semibold tabular-nums text-secondary/70">
+                {feature.step}
+              </span>
             </div>
             <div className="mt-7 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-secondary">{feature.name}</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-secondary">
+                {feature.name}
+              </p>
               <h3 className="mt-2 font-display text-[1.35rem] font-semibold leading-[1.2] tracking-[-0.03em] text-primary text-balance sm:text-[1.45rem]">
                 {feature.title}
               </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-secondary">{feature.dek}</p>
+              <p className="mt-2.5 text-sm leading-relaxed text-secondary">
+                {feature.dek}
+              </p>
             </div>
             <div className="mt-6 flex items-center justify-between border-t border-border/80 pt-4 text-xs font-semibold text-primary/80">
               <span>{feature.stat}</span>

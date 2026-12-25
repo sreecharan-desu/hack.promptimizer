@@ -35,7 +35,8 @@ function flattenContent(content: unknown): string {
     return content
       .map((part) => {
         if (typeof part === "string") return part;
-        if (part && typeof part === "object" && "text" in part) return String((part as { text: unknown }).text ?? "");
+        if (part && typeof part === "object" && "text" in part)
+          return String((part as { text: unknown }).text ?? "");
         return "";
       })
       .join("\n");
@@ -44,9 +45,12 @@ function flattenContent(content: unknown): string {
 }
 
 function inferTaskType(blob: string): TaskType {
-  if (/```|def |function |class |bug|stack trace|typescript|python/i.test(blob)) return "coding";
-  if (/prove|theorem|reason step|chain of thought|logic puzzle/i.test(blob)) return "reasoning";
-  if (/extract|json schema|fill the fields|structured/i.test(blob)) return "extraction";
+  if (/```|def |function |class |bug|stack trace|typescript|python/i.test(blob))
+    return "coding";
+  if (/prove|theorem|reason step|chain of thought|logic puzzle/i.test(blob))
+    return "reasoning";
+  if (/extract|json schema|fill the fields|structured/i.test(blob))
+    return "extraction";
   if (/summarize|tl;dr|synopsis/i.test(blob)) return "summarization";
   if (/what is|who is|capital of|when did/i.test(blob)) return "factual_qa";
   if (blob.length > 12_000) return "long_context";
@@ -56,7 +60,11 @@ function inferTaskType(blob: string): TaskType {
 export function extractRequirements(body: ChatBody): RequestRequirements {
   const messages = body.messages ?? [];
   const blob = messages.map((m) => flattenContent(m.content)).join("\n");
-  const hasTools = Boolean(body.tools?.length || body.functions?.length || messages.some((m) => m.tool_calls));
+  const hasTools = Boolean(
+    body.tools?.length ||
+      body.functions?.length ||
+      messages.some((m) => m.tool_calls),
+  );
   const hasVision = messages.some((m) => contentHasImage(m.content));
   const structured =
     body.response_format?.type === "json_object" ||
@@ -68,7 +76,8 @@ export function extractRequirements(body: ChatBody): RequestRequirements {
 
   return {
     requires_tools: hasTools,
-    requires_reasoning: taskType === "reasoning" || /step by step|show your work/i.test(blob),
+    requires_reasoning:
+      taskType === "reasoning" || /step by step|show your work/i.test(blob),
     requires_structured_output: structured,
     requires_vision: hasVision || taskType === "vision",
     minimum_context_tokens: contextTokens,
@@ -87,12 +96,17 @@ export type RequestUnderstanding = {
 };
 
 /** Structural signals the local extractor can assert without a semantic model. */
-function unambiguousTaskType(blob: string, local: RequestRequirements): TaskType | null {
+function unambiguousTaskType(
+  blob: string,
+  local: RequestRequirements,
+): TaskType | null {
   if (local.requires_vision) return "vision";
   const debug = /\b(stack ?trace|traceback)\b/i.test(blob);
-  if (/```/.test(blob) && (debug || /\b(bug|exception|debug)\b/i.test(blob))) return "debugging";
+  if (/```/.test(blob) && (debug || /\b(bug|exception|debug)\b/i.test(blob)))
+    return "debugging";
   if (debug) return "debugging";
-  if (/```/.test(blob) || /\b(def |function |class )\b/.test(blob)) return "coding";
+  if (/```/.test(blob) || /\b(def |function |class )\b/.test(blob))
+    return "coding";
   if (blob.length > 12_000) return "long_context";
   return null;
 }
@@ -101,7 +115,10 @@ function unambiguousTaskType(blob: string, local: RequestRequirements): TaskType
  * Keep deterministic capability requirements. JEV may replace task type only
  * when no unambiguous local signal exists, and may supply difficulty.
  */
-export function finalizeRequirements(body: ChatBody, jev: JevRequestClassification | null): RequestUnderstanding {
+export function finalizeRequirements(
+  body: ChatBody,
+  jev: JevRequestClassification | null,
+): RequestUnderstanding {
   const local = extractRequirements(body);
   if (!jev?.available) {
     return {
@@ -114,7 +131,9 @@ export function finalizeRequirements(body: ChatBody, jev: JevRequestClassificati
     };
   }
 
-  const blob = (body.messages ?? []).map((m) => flattenContent(m.content)).join("\n");
+  const blob = (body.messages ?? [])
+    .map((m) => flattenContent(m.content))
+    .join("\n");
   const explicit = unambiguousTaskType(blob, local);
   return {
     requirements: {

@@ -69,13 +69,36 @@ export function resolveModelIconSlug(modelId?: string | null): string | null {
   if (!modelId) return null;
   const id = modelId.toLowerCase();
   if (id.includes("claude") || id.includes("anthropic")) return "anthropic";
-  if (id.includes("gpt") || id.includes("o1") || id.includes("o3") || id.includes("o4") || id.includes("openai")) return "openai";
+  if (
+    id.includes("gpt") ||
+    id.includes("o1") ||
+    id.includes("o3") ||
+    id.includes("o4") ||
+    id.includes("openai")
+  )
+    return "openai";
   if (id.includes("gemini") || id.includes("gemma")) return "gemini";
   if (id.includes("deepseek")) return "deepseek";
-  if (id.includes("mistral") || id.includes("mixtral") || id.includes("codestral")) return "mistral";
-  if (id.includes("llama") || id.includes("meta-llama") || id.includes("llama3")) return "meta";
+  if (
+    id.includes("mistral") ||
+    id.includes("mixtral") ||
+    id.includes("codestral")
+  )
+    return "mistral";
+  if (
+    id.includes("llama") ||
+    id.includes("meta-llama") ||
+    id.includes("llama3")
+  )
+    return "meta";
   if (id.includes("qwen")) return "qwen";
-  if (id.includes("glm") || id.includes("chatglm") || id.includes("zai-org") || id.includes("zhipu")) return "zhipu";
+  if (
+    id.includes("glm") ||
+    id.includes("chatglm") ||
+    id.includes("zai-org") ||
+    id.includes("zhipu")
+  )
+    return "zhipu";
   if (id.includes("kimi") || id.includes("moonshot")) return "moonshot";
   if (id.includes("grok") || id.includes("xai")) return "xai";
   if (id.includes("nvidia") || id.includes("nemotron")) return "nvidia";
@@ -87,7 +110,9 @@ export function resolveModelIconSlug(modelId?: string | null): string | null {
 }
 
 function Monogram({ label, className }: { label: string; className?: string }) {
-  const letter = (label.replace(/[^a-zA-Z0-9]/g, "").charAt(0) || "?").toUpperCase();
+  const letter = (
+    label.replace(/[^a-zA-Z0-9]/g, "").charAt(0) || "?"
+  ).toUpperCase();
   return (
     <span
       aria-hidden
@@ -109,7 +134,13 @@ type IconProps = {
   title?: string;
 };
 
-export function BrandIcon({ provider, model, className, invert, title }: IconProps) {
+export function BrandIcon({
+  provider,
+  model,
+  className,
+  invert,
+  title,
+}: IconProps) {
   const slug =
     (provider ? resolveProviderIconSlug(provider) : null) ??
     (model ? resolveModelIconSlug(model) : null);
@@ -146,7 +177,9 @@ export function ProviderIcon({
   className?: string;
   invert?: boolean;
 }) {
-  return <BrandIcon provider={id} className={className} invert={invert} title={id} />;
+  return (
+    <BrandIcon provider={id} className={className} invert={invert} title={id} />
+  );
 }
 
 export function ModelIcon({
@@ -162,6 +195,21 @@ export function ModelIcon({
 }) {
   // Prefer model-family mark; fall back to host brand.
   const family = resolveModelIconSlug(modelId);
-  if (family) return <BrandIcon model={modelId} className={className} invert={invert} title={modelId} />;
-  return <BrandIcon provider={providerId} className={className} invert={invert} title={modelId} />;
+  if (family)
+    return (
+      <BrandIcon
+        model={modelId}
+        className={className}
+        invert={invert}
+        title={modelId}
+      />
+    );
+  return (
+    <BrandIcon
+      provider={providerId}
+      className={className}
+      invert={invert}
+      title={modelId}
+    />
+  );
 }

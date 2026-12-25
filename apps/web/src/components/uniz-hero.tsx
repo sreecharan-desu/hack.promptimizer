@@ -42,7 +42,10 @@ export function UnizHero() {
             className="group inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-white px-6 text-sm font-semibold text-slate-950 transition-transform duration-150 hover:-translate-y-0.5 sm:h-12 sm:w-auto sm:px-7"
           >
             <span>{isLoggedIn ? "Open console" : "Start routing"}</span>
-            <ChevronRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" strokeWidth={2.25} />
+            <ChevronRight
+              className="size-4 transition-transform duration-150 group-hover:translate-x-0.5"
+              strokeWidth={2.25}
+            />
           </Link>
         </div>
 

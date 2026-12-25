@@ -3,14 +3,21 @@ import { type ReactNode } from "react";
 
 export function H2({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="mt-12 scroll-mt-28 font-display text-2xl font-medium tracking-tight text-primary">
+    <h2
+      id={id}
+      className="mt-12 scroll-mt-28 font-display text-2xl font-medium tracking-tight text-primary"
+    >
       {children}
     </h2>
   );
 }
 
 export function P({ children }: { children: ReactNode }) {
-  return <p className="mt-4 text-base leading-relaxed text-secondary text-pretty">{children}</p>;
+  return (
+    <p className="mt-4 text-base leading-relaxed text-secondary text-pretty">
+      {children}
+    </p>
+  );
 }
 
 export function Callout({
@@ -28,9 +35,15 @@ export function Callout({
         ? "border-success/30 bg-success/[0.06]"
         : "border-accent/25 bg-accent/[0.06]";
   return (
-    <aside className={`mt-6 rounded-xl border px-4 py-3 text-sm leading-relaxed text-primary ${ring}`}>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">{label}</p>
-      <div className="mt-1 text-secondary [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4">{children}</div>
+    <aside
+      className={`mt-6 rounded-xl border px-4 py-3 text-sm leading-relaxed text-primary ${ring}`}
+    >
+      <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+        {label}
+      </p>
+      <div className="mt-1 text-secondary [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4">
+        {children}
+      </div>
     </aside>
   );
 }
@@ -55,7 +68,9 @@ export function Card({
     >
       <p className="text-sm font-medium text-primary">{title}</p>
       <p className="mt-2 text-sm leading-relaxed text-secondary">{children}</p>
-      <p className="mt-4 text-sm text-secondary group-hover/card:text-primary">Open →</p>
+      <p className="mt-4 text-sm text-secondary group-hover/card:text-primary">
+        Open →
+      </p>
     </Link>
   );
 }
@@ -64,19 +79,37 @@ export function Steps({ children }: { children: ReactNode }) {
   return <ol className="mt-6 space-y-5">{children}</ol>;
 }
 
-export function Step({ n, title, children }: { n: string; title: string; children: ReactNode }) {
+export function Step({
+  n,
+  title,
+  children,
+}: {
+  n: string;
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <li className="grid gap-2 sm:grid-cols-[56px_1fr]">
       <p className="font-display text-xl text-primary/35">{n}</p>
       <div>
-        <p className="font-display text-xl font-medium tracking-tight text-primary">{title}</p>
-        <p className="mt-1 text-sm leading-relaxed text-secondary">{children}</p>
+        <p className="font-display text-xl font-medium tracking-tight text-primary">
+          {title}
+        </p>
+        <p className="mt-1 text-sm leading-relaxed text-secondary">
+          {children}
+        </p>
       </div>
     </li>
   );
 }
 
-export function Table({ headers, rows }: { headers: string[]; rows: string[][] }) {
+export function Table({
+  headers,
+  rows,
+}: {
+  headers: string[];
+  rows: string[][];
+}) {
   return (
     <div className="mt-6 overflow-x-auto rounded-xl border border-primary/[0.06]">
       <table className="w-full text-left text-sm">
@@ -93,7 +126,10 @@ export function Table({ headers, rows }: { headers: string[]; rows: string[][] }
           {rows.map((row, i) => (
             <tr key={i} className="border-t border-primary/5">
               {row.map((cell, j) => (
-                <td key={j} className={`px-4 py-2.5 ${j === 0 ? "text-primary" : "text-secondary"}`}>
+                <td
+                  key={j}
+                  className={`px-4 py-2.5 ${j === 0 ? "text-primary" : "text-secondary"}`}
+                >
                   {cell}
                 </td>
               ))}
@@ -107,12 +143,20 @@ export function Table({ headers, rows }: { headers: string[]; rows: string[][] }
 
 import { CodeBlock } from "@/components/docs/code-block";
 
-export function Pre({ children, label }: { children: ReactNode; label?: string }) {
+export function Pre({
+  children,
+  label,
+}: {
+  children: ReactNode;
+  label?: string;
+}) {
   const codeString =
     typeof children === "string"
       ? children
       : Array.isArray(children)
-        ? children.map((c) => (typeof c === "string" ? c : String(c ?? ""))).join("")
+        ? children
+            .map((c) => (typeof c === "string" ? c : String(c ?? "")))
+            .join("")
         : String(children ?? "");
 
   return <CodeBlock code={codeString} label={label} />;
@@ -120,10 +164,20 @@ export function Pre({ children, label }: { children: ReactNode; label?: string }
 
 export function Endpoint({ method, path }: { method: string; path: string }) {
   const tone =
-    method === "GET" ? "text-success" : method === "DELETE" ? "text-error" : method === "PATCH" ? "text-warning" : "text-accent";
+    method === "GET"
+      ? "text-success"
+      : method === "DELETE"
+        ? "text-error"
+        : method === "PATCH"
+          ? "text-warning"
+          : "text-accent";
   return (
     <p className="mt-4 flex flex-wrap items-center gap-3 font-mono text-sm">
-      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${tone} bg-primary/[0.04]`}>{method}</span>
+      <span
+        className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${tone} bg-primary/[0.04]`}
+      >
+        {method}
+      </span>
       <span className="text-primary">{path}</span>
     </p>
   );
@@ -152,7 +206,13 @@ export function Param({
   );
 }
 
-export function Accordion({ title, children }: { title: string; children: ReactNode }) {
+export function Accordion({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <details className="group mt-3 border-b border-primary/5 py-3">
       <summary className="cursor-pointer list-none text-left text-base text-primary [&::-webkit-details-marker]:hidden">
@@ -160,7 +220,9 @@ export function Accordion({ title, children }: { title: string; children: ReactN
         <span className="hidden text-secondary group-open:inline">−</span>
         <span className="ml-3">{title}</span>
       </summary>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-secondary">{children}</p>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-secondary">
+        {children}
+      </p>
     </details>
   );
 }

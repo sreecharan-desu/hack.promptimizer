@@ -26,9 +26,15 @@ export function DocsSearch() {
 
   const hits = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const all = allDocLinks().filter((p) => loggedIn || p.href !== "/docs/console");
+    const all = allDocLinks().filter(
+      (p) => loggedIn || p.href !== "/docs/console",
+    );
     if (!needle) return all.slice(0, 8);
-    return all.filter((p) => `${p.title} ${p.description}`.toLowerCase().includes(needle)).slice(0, 10);
+    return all
+      .filter((p) =>
+        `${p.title} ${p.description}`.toLowerCase().includes(needle),
+      )
+      .slice(0, 10);
   }, [q, loggedIn]);
 
   return (
@@ -42,7 +48,10 @@ export function DocsSearch() {
         <span className="font-mono text-[11px] text-primary/40">⌘K</span>
       </button>
       {open ? (
-        <div className="fixed inset-0 z-[80] bg-background/70 backdrop-blur-sm" onClick={() => setOpen(false)}>
+        <div
+          className="fixed inset-0 z-[80] bg-background/70 backdrop-blur-sm"
+          onClick={() => setOpen(false)}
+        >
           <div
             className="mx-auto mt-[12vh] w-[min(560px,92vw)] overflow-hidden rounded-2xl border border-primary/[0.08] bg-card shadow-xl shadow-black/20"
             onClick={(e) => e.stopPropagation()}
@@ -66,12 +75,20 @@ export function DocsSearch() {
                       setQ("");
                     }}
                   >
-                    <span className="text-sm font-medium text-primary">{hit.title}</span>
-                    <span className="text-xs text-secondary">{hit.description}</span>
+                    <span className="text-sm font-medium text-primary">
+                      {hit.title}
+                    </span>
+                    <span className="text-xs text-secondary">
+                      {hit.description}
+                    </span>
                   </button>
                 </li>
               ))}
-              {hits.length === 0 ? <li className="px-4 py-6 text-sm text-secondary">No matches.</li> : null}
+              {hits.length === 0 ? (
+                <li className="px-4 py-6 text-sm text-secondary">
+                  No matches.
+                </li>
+              ) : null}
             </ul>
           </div>
         </div>

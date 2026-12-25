@@ -1,12 +1,20 @@
-import type { CapabilityCheckResult, ModelProfile, RequestRequirements } from "./types";
+import type {
+  CapabilityCheckResult,
+  ModelProfile,
+  RequestRequirements,
+} from "./types";
 
 export function checkCapabilities(
   model: ModelProfile,
   requirements: RequestRequirements,
 ): CapabilityCheckResult {
   const reasons: string[] = [];
-  const features = new Set(model.supported_features.map((f) => f.toLowerCase()));
-  const modalities = new Set(model.input_modalities.map((m) => m.toLowerCase()));
+  const features = new Set(
+    model.supported_features.map((f) => f.toLowerCase()),
+  );
+  const modalities = new Set(
+    model.input_modalities.map((m) => m.toLowerCase()),
+  );
 
   if (requirements.requires_tools) {
     if (
@@ -19,7 +27,11 @@ export function checkCapabilities(
     }
   }
   if (requirements.requires_reasoning) {
-    if (features.size > 0 && !features.has("reasoning") && !features.has("thinking")) {
+    if (
+      features.size > 0 &&
+      !features.has("reasoning") &&
+      !features.has("thinking")
+    ) {
       if (!/(o1|o3|reason|think|r1)/i.test(model.model_id)) {
         reasons.push("reasoning_not_supported");
       }
@@ -36,7 +48,11 @@ export function checkCapabilities(
       reasons.push("structured_outputs_not_supported");
     }
   }
-  if (requirements.requires_vision && !modalities.has("image") && !modalities.has("vision")) {
+  if (
+    requirements.requires_vision &&
+    !modalities.has("image") &&
+    !modalities.has("vision")
+  ) {
     if (!/(vision|gpt-4o|gemini|claude-3|llava)/i.test(model.model_id)) {
       reasons.push("vision_not_supported");
     }

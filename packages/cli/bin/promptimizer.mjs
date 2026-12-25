@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 
 import { createInterface } from "node:readline/promises";
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,13 +49,16 @@ function styleInline(text) {
     return token;
   });
   // Bold before italic so ** wins over *
-  s = s.replace(/\*\*((?:[^*]|\*(?!\*))+?)\*\*/g, (_, t) => color(ANSI.bold, t));
+  s = s.replace(/\*\*((?:[^*]|\*(?!\*))+?)\*\*/g, (_, t) =>
+    color(ANSI.bold, t),
+  );
   s = s.replace(/__((?:[^_]|_(?!_))+?)__/g, (_, t) => color(ANSI.bold, t));
   s = s.replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, (_, t) => color(ANSI.dim, t));
   s = s.replace(/(?<!_)_([^_\n]+?)_(?!_)/g, (_, t) => color(ANSI.dim, t));
   s = s.replace(
     /\[([^\]]+)\]\(([^)]+)\)/g,
-    (_, label, url) => `${color(ANSI.blue, label)} ${color(ANSI.dim, `(${url})`)}`,
+    (_, label, url) =>
+      `${color(ANSI.blue, label)} ${color(ANSI.dim, `(${url})`)}`,
   );
   // Restore code
   s = s.replace(/\u0000C(\d+)\u0000/g, (_, i) => codes[Number(i)] ?? "");
@@ -107,7 +116,9 @@ function renderMarkdown(source) {
       const level = line.match(/^#+/)[0].length;
       const title = line.replace(/^#{1,6}\s+/, "");
       const styled = styleInline(title);
-      outLines.push(level <= 2 ? color(ANSI.bold, styled) : color(ANSI.bold, styled));
+      outLines.push(
+        level <= 2 ? color(ANSI.bold, styled) : color(ANSI.bold, styled),
+      );
       i += 1;
       continue;
     }
@@ -128,7 +139,9 @@ function renderMarkdown(source) {
     const ul = line.match(/^(\s*)([-*+])\s+(.*)$/);
     if (ul) {
       const indent = Math.min(Math.floor(ul[1].length / 2), 4);
-      outLines.push(`${"  ".repeat(indent)}${color(ANSI.magenta, "•")} ${styleInline(ul[3])}`);
+      outLines.push(
+        `${"  ".repeat(indent)}${color(ANSI.magenta, "•")} ${styleInline(ul[3])}`,
+      );
       i += 1;
       continue;
     }
@@ -136,7 +149,9 @@ function renderMarkdown(source) {
     const ol = line.match(/^(\s*)(\d+)[.)]\s+(.*)$/);
     if (ol) {
       const indent = Math.min(Math.floor(ol[1].length / 2), 4);
-      outLines.push(`${"  ".repeat(indent)}${color(ANSI.magenta, `${ol[2]}.`)} ${styleInline(ol[3])}`);
+      outLines.push(
+        `${"  ".repeat(indent)}${color(ANSI.magenta, `${ol[2]}.`)} ${styleInline(ol[3])}`,
+      );
       i += 1;
       continue;
     }
@@ -150,7 +165,9 @@ function renderMarkdown(source) {
         i += 1;
         continue;
       }
-      outLines.push(`  ${cells.map((c) => styleInline(c)).join(color(ANSI.dim, " · "))}`);
+      outLines.push(
+        `  ${cells.map((c) => styleInline(c)).join(color(ANSI.dim, " · "))}`,
+      );
       i += 1;
       continue;
     }
@@ -165,7 +182,8 @@ function renderMarkdown(source) {
     i += 1;
   }
 
-  while (outLines.length && outLines[outLines.length - 1] === "") outLines.pop();
+  while (outLines.length && outLines[outLines.length - 1] === "")
+    outLines.pop();
   return outLines.join("\n");
 }
 
@@ -260,7 +278,12 @@ const COMMAND_HELP = {
     "",
     "Save a key from /account. Stored in ~/.promptimizer/config.json.",
   ],
-  logout: ["Usage", "  promptimizer logout", "", "Deletes ~/.promptimizer/config.json."],
+  logout: [
+    "Usage",
+    "  promptimizer logout",
+    "",
+    "Deletes ~/.promptimizer/config.json.",
+  ],
   connect: [
     "Usage",
     "  promptimizer connect <provider> --key <vendor-key>",
@@ -278,7 +301,12 @@ const COMMAND_HELP = {
     "Removes that host and its models. Other hosts stay.",
     "Aliases: remove, rm",
   ],
-  hosts: ["Usage", "  promptimizer hosts", "", "Show connected hosts and model counts."],
+  hosts: [
+    "Usage",
+    "  promptimizer hosts",
+    "",
+    "Show connected hosts and model counts.",
+  ],
   chat: [
     "Usage",
     '  promptimizer chat "What is 17 * 24?"',
@@ -350,7 +378,9 @@ function readConfig() {
 
 function writeConfig(next) {
   mkdirSync(dirname(CONFIG_PATH), { recursive: true });
-  writeFileSync(CONFIG_PATH, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600 });
+  writeFileSync(CONFIG_PATH, `${JSON.stringify(next, null, 2)}\n`, {
+    mode: 0o600,
+  });
   try {
     chmodSync(CONFIG_PATH, 0o600);
   } catch {
@@ -376,7 +406,9 @@ function hostSummary(session) {
   if (connections.length) {
     return connections
       .map((c) => {
-        const count = (session.models ?? []).filter((m) => m.provider_id === c.id).length;
+        const count = (session.models ?? []).filter(
+          (m) => m.provider_id === c.id,
+        ).length;
         return `${c.label}${count ? ` (${count})` : ""}`;
       })
       .join(" · ");
@@ -397,15 +429,26 @@ function banner(session, version) {
   out(color(ANSI.cyan, "     ██║     ██║ ╚═╝ ██║███████╗"));
   out(color(ANSI.cyan, "     ╚═╝     ╚═╝     ╚═╝╚══════╝"));
   out();
-  out(`  ${color(ANSI.bold, "Promptimizer")}  ${color(ANSI.dim, `v${version}`)}`);
+  out(
+    `  ${color(ANSI.bold, "Promptimizer")}  ${color(ANSI.dim, `v${version}`)}`,
+  );
   out(`  ${color(ANSI.dim, "Quality-aware routing · OpenAI-compatible")}`);
   out();
-  out(`  ${color(ANSI.green, "●")} ${hosts}${models ? ` · ${models} models` : ""}`);
-  if (hostCount > 1) out(`  ${color(ANSI.dim, `${hostCount} hosts merged · router picks across all`)}`);
+  out(
+    `  ${color(ANSI.green, "●")} ${hosts}${models ? ` · ${models} models` : ""}`,
+  );
+  if (hostCount > 1)
+    out(
+      `  ${color(ANSI.dim, `${hostCount} hosts merged · router picks across all`)}`,
+    );
   out(`  ${color(ANSI.dim, `baseline ${baseline}`)}`);
   out();
-  out(`  ${color(ANSI.dim, "Type a prompt, or /help  /hosts  /models  /connect  /disconnect  /clear  /quit")}`);
-  out(`  ${color(ANSI.dim, "Same last message → prompt cache; identical thread → exact cache; /clear resets the thread")}`);
+  out(
+    `  ${color(ANSI.dim, "Type a prompt, or /help  /hosts  /models  /connect  /disconnect  /clear  /quit")}`,
+  );
+  out(
+    `  ${color(ANSI.dim, "Same last message → prompt cache; identical thread → exact cache; /clear resets the thread")}`,
+  );
   out();
 }
 
@@ -419,7 +462,9 @@ function printFleetSummary(session, { added, removed } = {}) {
   } else {
     out(`  ${session.label}  ${session.base_url}`);
   }
-  out(`  models     ${session.models?.length ?? 0} · baseline ${session.baseline_model ?? "—"}`);
+  out(
+    `  models     ${session.models?.length ?? 0} · baseline ${session.baseline_model ?? "—"}`,
+  );
 }
 
 function help() {
@@ -436,7 +481,9 @@ function help() {
   }
   out();
   out("Global options");
-  out("  --url, -u     Gateway URL (default: hosted app, or $PROMPTIMIZER_URL)");
+  out(
+    "  --url, -u     Gateway URL (default: hosted app, or $PROMPTIMIZER_URL)",
+  );
   out("  --help, -h    Show help");
   out("  --version, -v Print version");
   out();
@@ -464,7 +511,10 @@ function commandHelp(name) {
   out();
 }
 
-async function request(path, { method = "GET", body, apiKey, sessionId, gatewayURL } = {}) {
+async function request(
+  path,
+  { method = "GET", body, apiKey, sessionId, gatewayURL } = {},
+) {
   const headers = { "content-type": "application/json" };
   if (apiKey) headers.authorization = `Bearer ${apiKey}`;
   else if (sessionId) {
@@ -479,14 +529,18 @@ async function request(path, { method = "GET", body, apiKey, sessionId, gatewayU
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const detail =
-      typeof data === "object" && data && "detail" in data ? String(data.detail) : response.statusText;
+      typeof data === "object" && data && "detail" in data
+        ? String(data.detail)
+        : response.statusText;
     throw Object.assign(new Error(detail), { status: response.status });
   }
   return data;
 }
 
 function gateway(flags, config) {
-  const url = String(flags.url || flags.u || config.gatewayURL || DEFAULT_URL).replace(/\/$/, "");
+  const url = String(
+    flags.url || flags.u || config.gatewayURL || DEFAULT_URL,
+  ).replace(/\/$/, "");
   return url.endsWith("/api") ? url : `${url}/api`;
 }
 
@@ -500,7 +554,8 @@ function resolveApiKey(flags, config) {
 
 function requireKey(flags, config) {
   const apiKey = resolveApiKey(flags, config);
-  if (!apiKey) die("Missing Promptimizer key. Run promptimizer login --key pmz_live_…");
+  if (!apiKey)
+    die("Missing Promptimizer key. Run promptimizer login --key pmz_live_…");
   return apiKey;
 }
 
@@ -522,7 +577,10 @@ async function loadSession(flags, config) {
     const msg = error instanceof Error ? error.message : String(error);
     const prefix = apiKey ? `${String(apiKey).slice(0, 12)}…` : "(session)";
     throw Object.assign(new Error(`${msg}  [${gatewayURL} · ${prefix}]`), {
-      status: error && typeof error === "object" && "status" in error ? error.status : undefined,
+      status:
+        error && typeof error === "object" && "status" in error
+          ? error.status
+          : undefined,
     });
   }
 }
@@ -532,7 +590,8 @@ function printMeta(result) {
   const saved = result.usage?.cost?.saved_usd;
   const bits = [meta.model || result.model, meta.tier].filter(Boolean);
   if (meta.routing_policy) bits.push(String(meta.routing_policy));
-  if (meta.provider_id || meta.host) bits.push(String(meta.provider_id || meta.host));
+  if (meta.provider_id || meta.host)
+    bits.push(String(meta.provider_id || meta.host));
   if (saved != null) bits.push(`saved ${usd(saved)}`);
   if (meta.exact_cache_hit) bits.push(color(ANSI.green, "exact cache"));
   else if (meta.prompt_cache_hit) bits.push(color(ANSI.green, "prompt cache"));
@@ -546,16 +605,28 @@ function printMeta(result) {
             ? "semantic hybrid"
             : "semantic cache";
     const sim =
-      meta.semantic_similarity != null ? ` ${Math.round(Number(meta.semantic_similarity) * 100)}%` : "";
+      meta.semantic_similarity != null
+        ? ` ${Math.round(Number(meta.semantic_similarity) * 100)}%`
+        : "";
     bits.push(color(ANSI.green, `${mode}${sim}`));
   } else if (meta.prefix_cache_hit) bits.push(color(ANSI.dim, "prefix cache"));
   else bits.push(color(ANSI.gray, "miss"));
   if (meta.quality_gate) bits.push(`gate:${meta.quality_gate}`);
   if (meta.quality_audit) {
-    bits.push(meta.quality_audit_pass === false ? color(ANSI.yellow, "audit fail") : "audit ok");
+    bits.push(
+      meta.quality_audit_pass === false
+        ? color(ANSI.yellow, "audit fail")
+        : "audit ok",
+    );
   }
-  if (meta.escalated) bits.push(meta.escalation_reason ? `escalated:${meta.escalation_reason}` : "escalated");
-  if (meta.latency_ms != null) bits.push(`${Math.round(Number(meta.latency_ms))}ms`);
+  if (meta.escalated)
+    bits.push(
+      meta.escalation_reason
+        ? `escalated:${meta.escalation_reason}`
+        : "escalated",
+    );
+  if (meta.latency_ms != null)
+    bits.push(`${Math.round(Number(meta.latency_ms))}ms`);
   out(color(ANSI.dim, `  ↳ ${bits.join(" · ")}`));
 }
 
@@ -599,20 +670,39 @@ async function completeStream(flags, config, messages) {
     const data = await fallback.json().catch(() => ({}));
     if (!fallback.ok) {
       const detail =
-        typeof data === "object" && data && "detail" in data ? String(data.detail) : fallback.statusText;
+        typeof data === "object" && data && "detail" in data
+          ? String(data.detail)
+          : fallback.statusText;
       throw Object.assign(new Error(detail), { status: fallback.status });
     }
-    return { text: data.choices?.[0]?.message?.content?.trim() ?? "", result: data, streamed: false };
+    return {
+      text: data.choices?.[0]?.message?.content?.trim() ?? "",
+      result: data,
+      streamed: false,
+    };
   }
   if (!response.body) {
     const data = await response.json();
-    return { text: data.choices?.[0]?.message?.content?.trim() ?? "", result: data, streamed: false };
+    return {
+      text: data.choices?.[0]?.message?.content?.trim() ?? "",
+      result: data,
+      streamed: false,
+    };
   }
 
-  const contentType = (response.headers.get("content-type") || "").toLowerCase();
-  if (contentType.includes("application/json") && !contentType.includes("text/event-stream")) {
+  const contentType = (
+    response.headers.get("content-type") || ""
+  ).toLowerCase();
+  if (
+    contentType.includes("application/json") &&
+    !contentType.includes("text/event-stream")
+  ) {
     const data = await response.json();
-    return { text: data.choices?.[0]?.message?.content?.trim() ?? "", result: data, streamed: false };
+    return {
+      text: data.choices?.[0]?.message?.content?.trim() ?? "",
+      result: data,
+      streamed: false,
+    };
   }
 
   const reader = response.body.getReader();
@@ -652,14 +742,26 @@ async function completeStream(flags, config, messages) {
       const { done, value } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      if (!text && !streamed && buffer.trimStart().startsWith("{") && !buffer.includes("data:")) {
+      if (
+        !text &&
+        !streamed &&
+        buffer.trimStart().startsWith("{") &&
+        !buffer.includes("data:")
+      ) {
         try {
           const parsed = JSON.parse(buffer);
           stopSpinner();
           const answer = parsed.choices?.[0]?.message?.content?.trim() ?? "";
           result = parsed;
-          result.choices = [{ message: { role: "assistant", content: answer } }];
-          return { text: answer, result, elapsedMs: Date.now() - started, streamed: false };
+          result.choices = [
+            { message: { role: "assistant", content: answer } },
+          ];
+          return {
+            text: answer,
+            result,
+            elapsedMs: Date.now() - started,
+            streamed: false,
+          };
         } catch {
           /* keep reading SSE */
         }
@@ -680,7 +782,11 @@ async function completeStream(flags, config, messages) {
           if (event) {
             if (event.type === "routing" && event.model) {
               routingModel = event.model;
-              if (event.tier) result.promptimizer = { ...(result.promptimizer ?? {}), tier: event.tier };
+              if (event.tier)
+                result.promptimizer = {
+                  ...(result.promptimizer ?? {}),
+                  tier: event.tier,
+                };
             } else if (event.type === "escalation") {
               stopSpinner();
               if (text) process.stdout.write("\n");
@@ -690,7 +796,9 @@ async function completeStream(flags, config, messages) {
               streamed = false; // previous output is being replaced — next model streams fresh
             }
           }
-          const delta = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content;
+          const delta =
+            parsed.choices?.[0]?.delta?.content ??
+            parsed.choices?.[0]?.message?.content;
           if (delta) {
             if (!streamed) {
               stopSpinner();
@@ -706,7 +814,12 @@ async function completeStream(flags, config, messages) {
             text = parsed.choices[0].message.content;
           }
         } catch (err) {
-          if (err instanceof Error && err.message && !err.message.includes("JSON")) throw err;
+          if (
+            err instanceof Error &&
+            err.message &&
+            !err.message.includes("JSON")
+          )
+            throw err;
         }
       }
     }
@@ -733,7 +846,9 @@ async function completeStream(flags, config, messages) {
 }
 
 async function cmdLogin(flags) {
-  const apiKey = String(flags.key || flags.k || process.env.PROMPTIMIZER_API_KEY || "").trim();
+  const apiKey = String(
+    flags.key || flags.k || process.env.PROMPTIMIZER_API_KEY || "",
+  ).trim();
   if (!apiKey) die("Missing --key. Create one at /account.");
   const config = readConfig();
   let gatewayURL = gateway(flags, config);
@@ -751,9 +866,22 @@ async function cmdLogin(flags) {
   writeConfig({ ...config, gatewayURL, apiKey, sessionId: undefined });
   out(`${color(ANSI.green, "✓")} Saved  ${gatewayURL}`);
   out(color(ANSI.dim, `  key ${apiKey.slice(0, 12)}…`));
-  if (process.env.PROMPTIMIZER_API_KEY && process.env.PROMPTIMIZER_API_KEY.trim() !== apiKey) {
-    out(color(ANSI.yellow, "  Note: $PROMPTIMIZER_API_KEY differs from the key you just saved."));
-    out(color(ANSI.dim, "  CLI prefers ~/.promptimizer/config.json. Unset the env var to avoid confusion."));
+  if (
+    process.env.PROMPTIMIZER_API_KEY &&
+    process.env.PROMPTIMIZER_API_KEY.trim() !== apiKey
+  ) {
+    out(
+      color(
+        ANSI.yellow,
+        "  Note: $PROMPTIMIZER_API_KEY differs from the key you just saved.",
+      ),
+    );
+    out(
+      color(
+        ANSI.dim,
+        "  CLI prefers ~/.promptimizer/config.json. Unset the env var to avoid confusion.",
+      ),
+    );
   }
 }
 
@@ -770,11 +898,14 @@ function cmdLogout() {
 
 async function cmdProviders(flags) {
   const config = readConfig();
-  const data = await request("/v1/providers", { gatewayURL: gateway(flags, config) });
+  const data = await request("/v1/providers", {
+    gatewayURL: gateway(flags, config),
+  });
   const rows = data.data ?? [];
   const width = Math.max(8, ...rows.map((row) => String(row.id).length));
   out();
-  for (const row of rows) out(`  ${String(row.id).padEnd(width + 2)}${row.base_url}`);
+  for (const row of rows)
+    out(`  ${String(row.id).padEnd(width + 2)}${row.base_url}`);
   out();
   out("  custom              pass --base-url");
   out();
@@ -793,11 +924,15 @@ async function cmdConnect(flags, positional) {
 
   const mock = provider === "simulator" || provider === "mock";
   if (mock) {
-    die("Simulator mode was removed. Connect a real provider, e.g. promptimizer connect baseten --key …");
+    die(
+      "Simulator mode was removed. Connect a real provider, e.g. promptimizer connect baseten --key …",
+    );
   }
 
   // Platform auth must NOT use --key (that's the vendor BYOK key).
-  const apiKey = String(flags.pmz || config.apiKey || process.env.PROMPTIMIZER_API_KEY || "").trim();
+  const apiKey = String(
+    flags.pmz || config.apiKey || process.env.PROMPTIMIZER_API_KEY || "",
+  ).trim();
   if (!apiKey) die("Not signed in. Run promptimizer login --key pmz_live_…");
 
   let vendorKey = flags.key || flags.k;
@@ -806,11 +941,17 @@ async function cmdConnect(flags, positional) {
   if (!baseURL && provider && provider !== "custom") {
     const catalog = await request("/v1/providers", { gatewayURL });
     const found = (catalog.data ?? []).find(
-      (row) => row.id === provider || String(row.label).toLowerCase() === provider.toLowerCase(),
+      (row) =>
+        row.id === provider ||
+        String(row.label).toLowerCase() === provider.toLowerCase(),
     );
-    if (!found) die(`Unknown provider "${provider}". Run promptimizer providers, or pass --base-url.`);
+    if (!found)
+      die(
+        `Unknown provider "${provider}". Run promptimizer providers, or pass --base-url.`,
+      );
     foundEnv = found.env || "";
-    if (!vendorKey && foundEnv && process.env[foundEnv]) vendorKey = process.env[foundEnv];
+    if (!vendorKey && foundEnv && process.env[foundEnv])
+      vendorKey = process.env[foundEnv];
     label = label || found.label;
   }
   if (vendorKey === "-") {
@@ -818,7 +959,9 @@ async function cmdConnect(flags, positional) {
   }
   if (!vendorKey) {
     const envHint = foundEnv ? ` or set ${foundEnv}` : "";
-    die(`Missing API key for ${label || provider || "provider"}. Pass --key${envHint}, or --key - to read stdin.`);
+    die(
+      `Missing API key for ${label || provider || "provider"}. Pass --key${envHint}, or --key - to read stdin.`,
+    );
   }
 
   const session = await request("/v1/providers/connect", {
@@ -844,8 +987,13 @@ async function cmdConnect(flags, positional) {
 async function cmdDisconnect(flags, positional) {
   const config = readConfig();
   const gatewayURL = gateway(flags, config);
-  const provider = String(flags.provider || flags.host || positional[0] || "").trim();
-  if (!provider) die("Usage: promptimizer disconnect <provider>\n       promptimizer disconnect baseten");
+  const provider = String(
+    flags.provider || flags.host || positional[0] || "",
+  ).trim();
+  if (!provider)
+    die(
+      "Usage: promptimizer disconnect <provider>\n       promptimizer disconnect baseten",
+    );
 
   const { apiKey, sessionId } = authFromConfig(flags, config);
   const session = await request("/v1/providers/disconnect", {
@@ -856,7 +1004,12 @@ async function cmdDisconnect(flags, positional) {
     body: { provider },
   });
 
-  writeConfig({ ...config, gatewayURL, apiKey, sessionId: session.session_id ?? sessionId });
+  writeConfig({
+    ...config,
+    gatewayURL,
+    apiKey,
+    sessionId: session.session_id ?? sessionId,
+  });
   out();
   printFleetSummary(session, { removed: session.removed?.label || provider });
   out();
@@ -876,12 +1029,18 @@ async function cmdHosts(flags) {
   }
   const width = Math.max(8, ...connections.map((c) => String(c.label).length));
   for (const c of connections) {
-    const count = (session.models ?? []).filter((m) => m.provider_id === c.id).length;
-    out(`  ${color(ANSI.green, "✓")} ${c.label.padEnd(width + 2)}${count} models`);
+    const count = (session.models ?? []).filter(
+      (m) => m.provider_id === c.id,
+    ).length;
+    out(
+      `  ${color(ANSI.green, "✓")} ${c.label.padEnd(width + 2)}${count} models`,
+    );
     out(`    ${color(ANSI.dim, c.base_url)}`);
   }
   out();
-  out(`  ${session.models?.length ?? 0} models total · baseline ${session.baseline_model ?? "—"}`);
+  out(
+    `  ${session.models?.length ?? 0} models total · baseline ${session.baseline_model ?? "—"}`,
+  );
   out(`  ${color(ANSI.dim, "Add: promptimizer connect <host> --key …")}`);
   out(`  ${color(ANSI.dim, "Remove: promptimizer disconnect <host>")}`);
   out();
@@ -894,9 +1053,11 @@ async function cmdChat(flags, positional) {
   if (!prompt) die('Usage: promptimizer chat "What is 17 * 24?"');
   out();
   out(color(ANSI.magenta, "✦"));
-  const { text, result, elapsedMs, streamed } = await completeStream(flags, config, [
-    { role: "user", content: prompt },
-  ]);
+  const { text, result, elapsedMs, streamed } = await completeStream(
+    flags,
+    config,
+    [{ role: "user", content: prompt }],
+  );
   const meta = result.promptimizer ?? {};
   if (!streamed) {
     // Non-stream fallback (gateway rejected SSE) — render the full answer nicely.
@@ -919,23 +1080,43 @@ async function cmdModels(flags) {
     request("/v1/session", { gatewayURL, apiKey, sessionId }).catch(() => null),
   ]);
   const models = data.data ?? [];
-  const labelById = new Map((session?.connections ?? []).map((c) => [c.id, c.label]));
+  const labelById = new Map(
+    (session?.connections ?? []).map((c) => [c.id, c.label]),
+  );
   const hostWidth = Math.max(
     4,
-    ...models.map((m) => String(m.provider_label || labelById.get(m.provider_id) || m.provider_id || "—").length),
+    ...models.map(
+      (m) =>
+        String(
+          m.provider_label ||
+            labelById.get(m.provider_id) ||
+            m.provider_id ||
+            "—",
+        ).length,
+    ),
   );
   const tierWidth = Math.max(8, ...models.map((m) => String(m.tier).length));
   out();
   for (const model of models) {
-    const host = model.provider_label || labelById.get(model.provider_id) || model.provider_id || "—";
-    const mark = model.id === data.baseline_model ? color(ANSI.yellow, "  baseline") : "";
+    const host =
+      model.provider_label ||
+      labelById.get(model.provider_id) ||
+      model.provider_id ||
+      "—";
+    const mark =
+      model.id === data.baseline_model ? color(ANSI.yellow, "  baseline") : "";
     out(
       `  ${color(ANSI.dim, String(model.tier).padEnd(tierWidth + 2))}${color(ANSI.cyan, String(host).padEnd(hostWidth + 2))}${model.id}${mark}`,
     );
   }
   out();
   if (session?.connections?.length) {
-    out(color(ANSI.dim, `  ${session.connections.length} host(s) · ${models.length} models`));
+    out(
+      color(
+        ANSI.dim,
+        `  ${session.connections.length} host(s) · ${models.length} models`,
+      ),
+    );
     out();
   }
 }
@@ -943,9 +1124,14 @@ async function cmdModels(flags) {
 async function cmdSavings(flags) {
   const config = readConfig();
   const apiKey = requireKey(flags, config);
-  const data = await request("/v1/savings", { gatewayURL: gateway(flags, config), apiKey });
+  const data = await request("/v1/savings", {
+    gatewayURL: gateway(flags, config),
+    apiKey,
+  });
   out();
-  out(`${color(ANSI.bold, usd(data.saved_usd))} saved  ${color(ANSI.dim, `(${Number(data.saved_pct || 0).toFixed(1)}%)`)}`);
+  out(
+    `${color(ANSI.bold, usd(data.saved_usd))} saved  ${color(ANSI.dim, `(${Number(data.saved_pct || 0).toFixed(1)}%)`)}`,
+  );
   out();
   out(`  routed      ${usd(data.actual_usd)}`);
   out(`  baseline    ${usd(data.baseline_usd)}`);
@@ -965,7 +1151,8 @@ async function interactive(flags) {
   const version = (() => {
     try {
       const here = dirname(fileURLToPath(import.meta.url));
-      return JSON.parse(readFileSync(join(here, "../package.json"), "utf8")).version;
+      return JSON.parse(readFileSync(join(here, "../package.json"), "utf8"))
+        .version;
     } catch {
       return "0.0.0";
     }
@@ -976,7 +1163,12 @@ async function interactive(flags) {
     session = await loadSession(flags, config);
   } catch (error) {
     banner(null, version);
-    out(color(ANSI.yellow, `  ${error instanceof Error ? error.message : String(error)}`));
+    out(
+      color(
+        ANSI.yellow,
+        `  ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
     out(color(ANSI.dim, "  Run: promptimizer login --key pmz_live_…"));
     out();
     return;
@@ -990,14 +1182,30 @@ async function interactive(flags) {
   const slashHelp = () => {
     out();
     out(`  ${color(ANSI.bold, "/help")}                          this list`);
-    out(`  ${color(ANSI.bold, "/hosts")}                         connected hosts`);
-    out(`  ${color(ANSI.bold, "/models")}                        fleet + host + tier`);
-    out(`  ${color(ANSI.bold, "/connect <host> --key …")}        add a host (keeps others)`);
-    out(`  ${color(ANSI.bold, "/disconnect <host>")}             remove a host`);
-    out(`  ${color(ANSI.bold, "/savings")}                       account ledger`);
-    out(`  ${color(ANSI.bold, "/session")}                       provider status`);
-    out(`  ${color(ANSI.bold, "/clear")}                         clear chat history`);
-    out(`  ${color(ANSI.bold, "/logout")}                        remove saved API key and exit`);
+    out(
+      `  ${color(ANSI.bold, "/hosts")}                         connected hosts`,
+    );
+    out(
+      `  ${color(ANSI.bold, "/models")}                        fleet + host + tier`,
+    );
+    out(
+      `  ${color(ANSI.bold, "/connect <host> --key …")}        add a host (keeps others)`,
+    );
+    out(
+      `  ${color(ANSI.bold, "/disconnect <host>")}             remove a host`,
+    );
+    out(
+      `  ${color(ANSI.bold, "/savings")}                       account ledger`,
+    );
+    out(
+      `  ${color(ANSI.bold, "/session")}                       provider status`,
+    );
+    out(
+      `  ${color(ANSI.bold, "/clear")}                         clear chat history`,
+    );
+    out(
+      `  ${color(ANSI.bold, "/logout")}                        remove saved API key and exit`,
+    );
     out(`  ${color(ANSI.bold, "/quit")}                          exit`);
     out();
   };
@@ -1039,16 +1247,25 @@ async function interactive(flags) {
           out(`  ${hostSummary(session)} · ${session.mode}`);
           if (session.connections?.length) {
             for (const c of session.connections) {
-              const count = session.models.filter((m) => m.provider_id === c.id).length;
+              const count = session.models.filter(
+                (m) => m.provider_id === c.id,
+              ).length;
               out(`  ${color(ANSI.green, "✓")} ${c.label} · ${count} models`);
             }
           } else {
             out(`  ${session.base_url}`);
           }
-          out(`  ${session.models.length} models · baseline ${session.baseline_model}`);
+          out(
+            `  ${session.models.length} models · baseline ${session.baseline_model}`,
+          );
           out();
         } catch (error) {
-          out(color(ANSI.yellow, `  ${error instanceof Error ? error.message : String(error)}`));
+          out(
+            color(
+              ANSI.yellow,
+              `  ${error instanceof Error ? error.message : String(error)}`,
+            ),
+          );
         }
         continue;
       }
@@ -1057,7 +1274,12 @@ async function interactive(flags) {
         try {
           session = await cmdHosts(flags);
         } catch (error) {
-          out(color(ANSI.yellow, `  ${error instanceof Error ? error.message : String(error)}`));
+          out(
+            color(
+              ANSI.yellow,
+              `  ${error instanceof Error ? error.message : String(error)}`,
+            ),
+          );
         }
         continue;
       }
@@ -1066,7 +1288,12 @@ async function interactive(flags) {
         try {
           await cmdModels(flags);
         } catch (error) {
-          out(color(ANSI.yellow, `  ${error instanceof Error ? error.message : String(error)}`));
+          out(
+            color(
+              ANSI.yellow,
+              `  ${error instanceof Error ? error.message : String(error)}`,
+            ),
+          );
         }
         continue;
       }
@@ -1075,7 +1302,12 @@ async function interactive(flags) {
         try {
           await cmdSavings(flags);
         } catch (error) {
-          out(color(ANSI.yellow, `  ${error instanceof Error ? error.message : String(error)}`));
+          out(
+            color(
+              ANSI.yellow,
+              `  ${error instanceof Error ? error.message : String(error)}`,
+            ),
+          );
         }
         continue;
       }
@@ -1088,7 +1320,10 @@ async function interactive(flags) {
         trimmed.startsWith("/remove") ||
         trimmed.startsWith("/rm ")
       ) {
-        const body = trimmed.replace(/^\/(connect|add|disconnect|remove|rm)\s*/i, "");
+        const body = trimmed.replace(
+          /^\/(connect|add|disconnect|remove|rm)\s*/i,
+          "",
+        );
         const { flags: slashFlags, positional } = parseLineArgs(body);
         const mergedFlags = { ...flags, ...slashFlags };
         const isDisconnect = /^\/(disconnect|remove|rm)\b/i.test(trimmed);
@@ -1097,7 +1332,12 @@ async function interactive(flags) {
             ? await cmdDisconnect(mergedFlags, positional)
             : await cmdConnect(mergedFlags, positional);
         } catch (error) {
-          out(color(ANSI.yellow, `  ${error instanceof Error ? error.message : String(error)}`));
+          out(
+            color(
+              ANSI.yellow,
+              `  ${error instanceof Error ? error.message : String(error)}`,
+            ),
+          );
           out();
         }
         continue;
@@ -1112,7 +1352,11 @@ async function interactive(flags) {
       out();
       out(color(ANSI.magenta, "✦"));
       try {
-        const { text, result, elapsedMs, streamed } = await completeStream(flags, readConfig(), history);
+        const { text, result, elapsedMs, streamed } = await completeStream(
+          flags,
+          readConfig(),
+          history,
+        );
         const meta = result.promptimizer ?? {};
         if (!streamed) {
           await streamAnswer(text, {
@@ -1127,7 +1371,12 @@ async function interactive(flags) {
       } catch (error) {
         process.stdout.write("\n");
         history.pop();
-        out(color(ANSI.yellow, `  ${error instanceof Error ? error.message : String(error)}`));
+        out(
+          color(
+            ANSI.yellow,
+            `  ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        );
         out();
       }
     }
@@ -1165,7 +1414,8 @@ async function main() {
     if (command === "login") return await cmdLogin(flags);
     if (command === "logout") return cmdLogout();
     if (command === "providers") return await cmdProviders(flags);
-    if (command === "connect" || command === "add") return await cmdConnect(flags, rest);
+    if (command === "connect" || command === "add")
+      return await cmdConnect(flags, rest);
     if (command === "disconnect" || command === "remove" || command === "rm") {
       return await cmdDisconnect(flags, rest);
     }
@@ -1180,4 +1430,6 @@ async function main() {
   die(`Unknown command "${command}". Run promptimizer --help.`);
 }
 
-main().catch((error) => die(error instanceof Error ? error.message : String(error)));
+main().catch((error) =>
+  die(error instanceof Error ? error.message : String(error)),
+);

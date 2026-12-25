@@ -6,7 +6,13 @@ import { UserAvatar } from "./avatar";
 
 type User = { name: string; email: string; avatarUrl?: string | null };
 
-export function UserMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
+export function UserMenu({
+  user,
+  onLogout,
+}: {
+  user: User;
+  onLogout: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const label = user.name || user.email;
@@ -29,7 +35,9 @@ export function UserMenu({ user, onLogout }: { user: User; onLogout: () => void 
         aria-haspopup="menu"
       >
         <UserAvatar name={user.name} email={user.email} src={user.avatarUrl} />
-        <span className="hidden max-w-[10rem] truncate text-sm font-bold text-slate-900 dark:text-white sm:inline">{label}</span>
+        <span className="hidden max-w-[10rem] truncate text-sm font-bold text-slate-900 dark:text-white sm:inline">
+          {label}
+        </span>
       </button>
       {open ? (
         <div
@@ -40,7 +48,12 @@ export function UserMenu({ user, onLogout }: { user: User; onLogout: () => void 
             <p className="truncate text-sm font-medium text-primary">{label}</p>
             <p className="truncate text-xs text-secondary">{user.email}</p>
           </div>
-          <Link href="/console" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-sm text-primary hover:bg-primary/[0.04]">
+          <Link
+            href="/console"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="block px-3 py-2 text-sm text-primary hover:bg-primary/[0.04]"
+          >
             Console
           </Link>
           <button

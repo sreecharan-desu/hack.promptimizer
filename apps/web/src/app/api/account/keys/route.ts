@@ -3,7 +3,13 @@ import { createKey, getCurrentUser, listKeys } from "@/server/account";
 
 async function requireUser() {
   const user = await getCurrentUser();
-  if (!user) return { error: NextResponse.json({ detail: "Sign in required." }, { status: 401 }) };
+  if (!user)
+    return {
+      error: NextResponse.json(
+        { detail: "Sign in required." },
+        { status: 401 },
+      ),
+    };
   return { user };
 }
 
@@ -26,6 +32,9 @@ export async function POST(request: Request) {
   const gate = await requireUser();
   if ("error" in gate) return gate.error;
   const body = await request.json().catch(() => ({}));
-  const created = await createKey(gate.user.id, typeof body.name === "string" ? body.name : "Default");
+  const created = await createKey(
+    gate.user.id,
+    typeof body.name === "string" ? body.name : "Default",
+  );
   return NextResponse.json(created);
 }

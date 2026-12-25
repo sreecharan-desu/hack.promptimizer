@@ -245,9 +245,7 @@ async def find_similar(prompt: str, owner: str) -> SemanticMatch | None:
             query=query_embedding,
             limit=8,
             with_payload=True,
-            query_filter=Filter(
-                must=[FieldCondition(key="owner", match=MatchValue(value=owner))]
-            ),
+            query_filter=Filter(must=[FieldCondition(key="owner", match=MatchValue(value=owner))]),
         )
 
         candidates: list[tuple[SemanticEntry, float]] = []
@@ -318,9 +316,7 @@ async def delete_semantic_by_owner(owner: str) -> None:
         qdrant_client.delete(
             collection_name=collection_name(),
             points_selector=FilterSelector(
-                filter=Filter(
-                    must=[FieldCondition(key="owner", match=MatchValue(value=owner))]
-                )
+                filter=Filter(must=[FieldCondition(key="owner", match=MatchValue(value=owner))])
             ),
         )
     except Exception as err:  # noqa: BLE001
@@ -366,9 +362,7 @@ def retrieve_data(query: str, owner: str, k: int = 5) -> dict[str, Any]:
         query=query_embedding,
         limit=k,
         with_payload=True,
-        query_filter=Filter(
-            must=[FieldCondition(key="owner", match=MatchValue(value=owner))]
-        ),
+        query_filter=Filter(must=[FieldCondition(key="owner", match=MatchValue(value=owner))]),
     )
     prompts: list[str] = []
     answers: list[str] = []

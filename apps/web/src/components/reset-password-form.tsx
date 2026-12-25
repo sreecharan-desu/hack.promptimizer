@@ -9,7 +9,9 @@ import { AUTH_FIELD, AuthPanel } from "./auth-panel";
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(token ? null : "This link is invalid or expired.");
+  const [error, setError] = useState<string | null>(
+    token ? null : "This link is invalid or expired.",
+  );
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -23,20 +25,26 @@ export function ResetPasswordForm({ token }: { token: string }) {
         body: JSON.stringify({ token, password }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail ?? "Could not reset password.");
+      if (!response.ok)
+        throw new Error(data.detail ?? "Could not reset password.");
       invalidateMe();
       await loadMe(true);
       router.push("/console");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reset password.");
+      setError(
+        err instanceof Error ? err.message : "Could not reset password.",
+      );
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <AuthPanel title="Choose a new password" dek="This link works once and expires in an hour.">
+    <AuthPanel
+      title="Choose a new password"
+      dek="This link works once and expires in an hour."
+    >
       {token ? (
         <form onSubmit={submit} className="space-y-4">
           <label className="block">

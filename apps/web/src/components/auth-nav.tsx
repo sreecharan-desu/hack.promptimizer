@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getCachedMe, invalidateMe, loadMe, subscribeMe, type AuthMe } from "@/lib/auth-me";
+import {
+  getCachedMe,
+  invalidateMe,
+  loadMe,
+  subscribeMe,
+  type AuthMe,
+} from "@/lib/auth-me";
 import { UserMenu } from "./user-menu";
 
 export function AuthNav() {

@@ -1,12 +1,17 @@
 import type { ModelPricing, TokenPrice } from "./types";
 
 /** Convert USD per 1M tokens → USD per token. */
-export function fromPerMillion(usdPer1m: number | null | undefined): TokenPrice | null {
-  if (usdPer1m == null || !Number.isFinite(usdPer1m) || usdPer1m < 0) return null;
+export function fromPerMillion(
+  usdPer1m: number | null | undefined,
+): TokenPrice | null {
+  if (usdPer1m == null || !Number.isFinite(usdPer1m) || usdPer1m < 0)
+    return null;
   return { usd_per_token: usdPer1m / 1_000_000 };
 }
 
-export function toPerMillion(price: TokenPrice | null | undefined): number | null {
+export function toPerMillion(
+  price: TokenPrice | null | undefined,
+): number | null {
   if (!price) return null;
   return price.usd_per_token * 1_000_000;
 }
@@ -43,20 +48,27 @@ export function buildPricing(input: {
     input_cache_read: fromPerMillion(input.cache_read_per_1m ?? null),
     image: null,
     request: null,
-    known: input.known === undefined ? hasNums : Boolean(input.known && hasNums),
+    known:
+      input.known === undefined ? hasNums : Boolean(input.known && hasNums),
   };
 }
 
-export function pricingFromProviderMeta(meta: Record<string, unknown> | null | undefined): ModelPricing | null {
+export function pricingFromProviderMeta(
+  meta: Record<string, unknown> | null | undefined,
+): ModelPricing | null {
   if (!meta) return null;
-  const pricing = (meta.pricing ?? meta.price) as Record<string, unknown> | undefined;
+  const pricing = (meta.pricing ?? meta.price) as
+    | Record<string, unknown>
+    | undefined;
   if (!pricing || typeof pricing !== "object") return null;
   const prompt =
-    parseTokenPrice(pricing.prompt ?? pricing.input ?? pricing.input_cost_per_token) ??
-    parseTokenPrice(pricing.input_per_million_tokens);
+    parseTokenPrice(
+      pricing.prompt ?? pricing.input ?? pricing.input_cost_per_token,
+    ) ?? parseTokenPrice(pricing.input_per_million_tokens);
   const completion =
-    parseTokenPrice(pricing.completion ?? pricing.output ?? pricing.output_cost_per_token) ??
-    parseTokenPrice(pricing.output_per_million_tokens);
+    parseTokenPrice(
+      pricing.completion ?? pricing.output ?? pricing.output_cost_per_token,
+    ) ?? parseTokenPrice(pricing.output_per_million_tokens);
   if (!prompt && !completion) return null;
   const cache = parseTokenPrice(pricing.input_cache_read ?? pricing.cache_read);
   return {

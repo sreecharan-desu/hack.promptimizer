@@ -40,14 +40,20 @@ export function clearSessionId() {
   localStorage.removeItem(SESSION_KEY);
 }
 
-async function request<T>(path: string, init: RequestInit = {}, opts?: { timeoutMs?: number }): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  opts?: { timeoutMs?: number },
+): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
   const session = readSessionId();
   if (session) headers.set("X-Promptimizer-Session", session);
   const timeoutMs = opts?.timeoutMs;
   const controller = timeoutMs ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  const timer = controller
+    ? setTimeout(() => controller.abort(), timeoutMs)
+    : null;
   try {
     const response = await fetch(path, {
       ...init,
@@ -57,13 +63,18 @@ async function request<T>(path: string, init: RequestInit = {}, opts?: { timeout
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const detail = (data as { detail?: string }).detail ?? response.statusText;
-      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      const detail =
+        (data as { detail?: string }).detail ?? response.statusText;
+      throw new Error(
+        typeof detail === "string" ? detail : JSON.stringify(detail),
+      );
     }
     return data as T;
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
-      throw new Error("Timed out waiting for the server. Try again, or use fewer selected models.");
+      throw new Error(
+        "Timed out waiting for the server. Try again, or use fewer selected models.",
+      );
     }
     throw err;
   } finally {
@@ -146,19 +157,40 @@ export type BenchmarkResult = {
 };
 
 export const api = {
-  connect: (body: { mode?: "byok"; label?: string; provider?: string; base_url?: string; api_key?: string }) =>
-    request<Session>("/api/v1/providers/connect", { method: "POST", body: JSON.stringify(body) }),
-  disconnect: (body: { provider: string }) =>
-    request<Session & { removed?: { id: string; label: string } }>("/api/v1/providers/disconnect", {
+  connect: (body: {
+    mode?: "byok";
+    label?: string;
+    provider?: string;
+    base_url?: string;
+    api_key?: string;
+  }) =>
+    request<Session>("/api/v1/providers/connect", {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  disconnect: (body: { provider: string }) =>
+    request<Session & { removed?: { id: string; label: string } }>(
+      "/api/v1/providers/disconnect",
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+    ),
   session: () => request<Session>("/api/v1/session"),
-  models: () => request<{ data: Session["models"]; baseline_model: string | null }>("/api/v1/models"),
+  models: () =>
+    request<{ data: Session["models"]; baseline_model: string | null }>(
+      "/api/v1/models",
+    ),
   patchModels: (body: unknown) =>
-    request<Session>("/api/v1/models", { method: "PATCH", body: JSON.stringify(body) }),
+    request<Session>("/api/v1/models", {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
   classify: (prompt: string) =>
-    request("/api/v1/classify", { method: "POST", body: JSON.stringify({ prompt }) }),
+    request("/api/v1/classify", {
+      method: "POST",
+      body: JSON.stringify({ prompt }),
+    }),
   chat: (messages: Array<{ role: string; content: string }>, model = "auto") =>
     request("/api/v1/chat/completions", {
       method: "POST",
@@ -173,7 +205,10 @@ export const api = {
       onEvent?: (event: Record<string, unknown>) => void;
     },
   ): Promise<Record<string, unknown>> => {
-    const headers = new Headers({ "Content-Type": "application/json", Accept: "text/event-stream" });
+    const headers = new Headers({
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+    });
     const session = readSessionId();
     if (session) headers.set("X-Promptimizer-Session", session);
     const response = await fetch("/api/v1/chat/completions", {
@@ -184,19 +219,29 @@ export const api = {
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      const detail = (data as { detail?: string }).detail ?? response.statusText;
-      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      const detail =
+        (data as { detail?: string }).detail ?? response.statusText;
+      throw new Error(
+        typeof detail === "string" ? detail : JSON.stringify(detail),
+      );
     }
     if (!response.body) {
       throw new Error("No response body from stream");
     }
 
-    const contentType = (response.headers.get("content-type") || "").toLowerCase();
+    const contentType = (
+      response.headers.get("content-type") || ""
+    ).toLowerCase();
     // Gateway returned a normal JSON completion (stream unsupported / rejected).
-    if (contentType.includes("application/json") && !contentType.includes("text/event-stream")) {
+    if (
+      contentType.includes("application/json") &&
+      !contentType.includes("text/event-stream")
+    ) {
       const data = (await response.json()) as Record<string, unknown>;
       const text = String(
-        (data.choices as Array<{ message?: { content?: string } }> | undefined)?.[0]?.message?.content ?? "",
+        (
+          data.choices as Array<{ message?: { content?: string } }> | undefined
+        )?.[0]?.message?.content ?? "",
       );
       if (text) handlers?.onDelta?.(text, text);
       return data;
@@ -216,12 +261,19 @@ export const api = {
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       // Non-SSE JSON body slipped through
-      if (!text && buffer.trimStart().startsWith("{") && !buffer.includes("data:")) {
+      if (
+        !text &&
+        buffer.trimStart().startsWith("{") &&
+        !buffer.includes("data:")
+      ) {
         try {
           const data = JSON.parse(buffer) as Record<string, unknown>;
           const answer = String(
-            (data.choices as Array<{ message?: { content?: string } }> | undefined)?.[0]?.message
-              ?.content ?? "",
+            (
+              data.choices as
+                | Array<{ message?: { content?: string } }>
+                | undefined
+            )?.[0]?.message?.content ?? "",
           );
           if (answer) handlers?.onDelta?.(answer, answer);
           return data;
@@ -241,11 +293,18 @@ export const api = {
           id?: string;
           model?: string;
           error?: { message?: string };
-          choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
+          choices?: Array<{
+            delta?: { content?: string };
+            finish_reason?: string | null;
+          }>;
           usage?: unknown;
           promptimizer?: unknown;
-          promptimizer_event?: { type?: string; model?: string; to_model?: string; reason?: string } &
-            Record<string, unknown>;
+          promptimizer_event?: {
+            type?: string;
+            model?: string;
+            to_model?: string;
+            reason?: string;
+          } & Record<string, unknown>;
         };
         try {
           parsed = JSON.parse(data);

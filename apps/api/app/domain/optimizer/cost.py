@@ -26,10 +26,7 @@ class CostEstimator:
 
         cache_cost = Decimal("0")
         if cache_read_tokens and model.pricing.input_cache_read:
-            cache_cost = (
-                Decimal(cache_read_tokens)
-                * model.pricing.input_cache_read.usd_per_token
-            )
+            cache_cost = Decimal(cache_read_tokens) * model.pricing.input_cache_read.usd_per_token
 
         total = input_cost + output_cost + cache_cost
         return CostEstimate(

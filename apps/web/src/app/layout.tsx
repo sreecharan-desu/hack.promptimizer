@@ -4,7 +4,12 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { ThemeScript } from "@/components/theme-script";
 import { JsonLd } from "@/components/json-ld";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  SITE_URL,
+} from "@/lib/site";
 import "./tailwind.generated.css";
 
 // Self-hosted so production builds do not download Google Fonts.
@@ -25,8 +30,16 @@ const display = localFont({
 
 const mono = localFont({
   src: [
-    { path: "../fonts/IBMPlexMono-400-latin.woff2", weight: "400", style: "normal" },
-    { path: "../fonts/IBMPlexMono-500-latin.woff2", weight: "500", style: "normal" },
+    {
+      path: "../fonts/IBMPlexMono-400-latin.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../fonts/IBMPlexMono-500-latin.woff2",
+      weight: "500",
+      style: "normal",
+    },
   ],
   variable: "--font-mono",
   display: "swap",
@@ -121,9 +134,17 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en" className={`dark ${sans.variable} ${display.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`dark ${sans.variable} ${display.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <ThemeScript />
         <JsonLd />

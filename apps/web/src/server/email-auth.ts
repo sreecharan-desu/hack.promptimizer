@@ -22,11 +22,16 @@ async function recentToken(userId: string, purpose: EmailPurpose) {
   `;
   const created = rows[0] ? asRecord(rows[0]).created_at : null;
   if (!created) return false;
-  const at = created instanceof Date ? created.getTime() : Date.parse(String(created));
+  const at =
+    created instanceof Date ? created.getTime() : Date.parse(String(created));
   return Number.isFinite(at) && Date.now() - at < COOLDOWN_MS;
 }
 
-async function issueToken(userId: string, purpose: EmailPurpose, ttlMs: number) {
+async function issueToken(
+  userId: string,
+  purpose: EmailPurpose,
+  ttlMs: number,
+) {
   await ensureSchema();
   if (await recentToken(userId, purpose)) return null;
   const raw = randomBytes(32).toString("base64url");
@@ -45,7 +50,10 @@ async function issueToken(userId: string, purpose: EmailPurpose, ttlMs: number) 
 export async function consumeEmailToken(raw: string, purpose: EmailPurpose) {
   await ensureSchema();
   const token = raw.trim();
-  if (!token) throw Object.assign(new Error("This link is invalid or expired."), { status: 400 });
+  if (!token)
+    throw Object.assign(new Error("This link is invalid or expired."), {
+      status: 400,
+    });
   const rows = await getSql()`
     SELECT t.id, t.user_id
     FROM email_tokens t
@@ -55,19 +63,30 @@ export async function consumeEmailToken(raw: string, purpose: EmailPurpose) {
       AND t.expires_at > now()
   `;
   const row = rows[0] ? asRecord(rows[0]) : null;
-  if (!row) throw Object.assign(new Error("This link is invalid or expired."), { status: 400 });
+  if (!row)
+    throw Object.assign(new Error("This link is invalid or expired."), {
+      status: 400,
+    });
   await getSql()`UPDATE email_tokens SET consumed_at = now() WHERE id = ${String(row.id)}`;
   return String(row.user_id);
 }
 
-export async function sendVerificationEmail(userId: string, email: string, origin: string) {
+export async function sendVerificationEmail(
+  userId: string,
+  email: string,
+  origin: string,
+) {
   const token = await issueToken(userId, "verify", VERIFY_MS);
   if (!token) return;
   const message = verificationMessage(origin, token);
   await sendMail({ to: email, ...message });
 }
 
-export async function sendResetEmail(userId: string, email: string, origin: string) {
+export async function sendResetEmail(
+  userId: string,
+  email: string,
+  origin: string,
+) {
   const token = await issueToken(userId, "reset", RESET_MS);
   if (!token) return;
   const message = resetMessage(origin, token);

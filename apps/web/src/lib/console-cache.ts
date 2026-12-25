@@ -19,7 +19,13 @@ export function fleetKey(session: Session) {
     .map((m) => `${m.id}:${m.tier}`)
     .sort()
     .join("|");
-  return [session.mode, session.label, session.base_url, session.baseline_model ?? "", models].join("\n");
+  return [
+    session.mode,
+    session.label,
+    session.base_url,
+    session.baseline_model ?? "",
+    models,
+  ].join("\n");
 }
 
 export function readConsoleCache(): ConsoleCache | null {
@@ -29,7 +35,11 @@ export function readConsoleCache(): ConsoleCache | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ConsoleCache & { savedAt?: number };
     if (!parsed || typeof parsed.fleetKey !== "string") return null;
-    if (parsed.benchAt == null && typeof parsed.savedAt === "number" && parsed.bench) {
+    if (
+      parsed.benchAt == null &&
+      typeof parsed.savedAt === "number" &&
+      parsed.bench
+    ) {
       parsed.benchAt = parsed.savedAt;
     }
     return parsed;

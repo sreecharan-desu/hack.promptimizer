@@ -36,4 +36,7 @@ for (const [entry, name] of entries) {
   });
 }
 
-execSync("npx tsc --emitDeclarationOnly -p tsconfig.json", { cwd: root, stdio: "inherit" });
+execSync("npx tsc --emitDeclarationOnly -p tsconfig.json", {
+  cwd: root,
+  stdio: "inherit",
+});

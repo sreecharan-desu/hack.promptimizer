@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { upsertGoogleUser, writeSessionCookie } from "@/server/account";
-import { googleAuthReady, googleRedirectUri, OAUTH_COOKIE, safeNext } from "@/server/google";
+import {
+  googleAuthReady,
+  googleRedirectUri,
+  OAUTH_COOKIE,
+  safeNext,
+} from "@/server/google";
 
 export const dynamic = "force-dynamic";
 
 function fail(request: NextRequest, code: string) {
-  const response = NextResponse.redirect(new URL(`/login?error=${code}`, request.url));
+  const response = NextResponse.redirect(
+    new URL(`/login?error=${code}`, request.url),
+  );
   response.cookies.delete(OAUTH_COOKIE);
   return response;
 }
@@ -15,7 +22,9 @@ function claimsFromIdToken(idToken?: string) {
   try {
     const payload = idToken.split(".")[1];
     if (!payload) return {};
-    return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
+    return JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    ) as Record<string, unknown>;
   } catch {
     return {};
   }
@@ -68,9 +77,12 @@ export async function GET(request: NextRequest) {
   };
   if (!tokenRes.ok || !tokens.access_token) return fail(request, "google");
 
-  const profileRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-    headers: { Authorization: `Bearer ${tokens.access_token}` },
-  });
+  const profileRes = await fetch(
+    "https://www.googleapis.com/oauth2/v3/userinfo",
+    {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    },
+  );
   const profile = (await profileRes.json()) as {
     sub?: string;
     email?: string;
@@ -79,16 +91,22 @@ export async function GET(request: NextRequest) {
     picture?: string;
   };
   const claims = claimsFromIdToken(tokens.id_token);
-  const sub = profile.sub || (typeof claims.sub === "string" ? claims.sub : undefined);
-  const email = profile.email || (typeof claims.email === "string" ? claims.email : undefined);
+  const sub =
+    profile.sub || (typeof claims.sub === "string" ? claims.sub : undefined);
+  const email =
+    profile.email ||
+    (typeof claims.email === "string" ? claims.email : undefined);
   const emailVerified =
-    profile.email_verified !== false && claims.email_verified !== false && claims.email_verified !== "false";
+    profile.email_verified !== false &&
+    claims.email_verified !== false &&
+    claims.email_verified !== "false";
   const name =
     profile.name ||
     (typeof claims.name === "string" ? claims.name : "") ||
     (typeof claims.given_name === "string" ? claims.given_name : "");
   const picture = normalizeAvatar(
-    profile.picture || (typeof claims.picture === "string" ? claims.picture : null),
+    profile.picture ||
+      (typeof claims.picture === "string" ? claims.picture : null),
   );
 
   if (!sub || !email || !emailVerified) return fail(request, "google");
@@ -100,7 +118,9 @@ export async function GET(request: NextRequest) {
     picture: picture ?? undefined,
   });
   await writeSessionCookie(user.id);
-  const response = NextResponse.redirect(new URL(safeNext(saved.next), request.url));
+  const response = NextResponse.redirect(
+    new URL(safeNext(saved.next), request.url),
+  );
   response.cookies.delete(OAUTH_COOKIE);
   return response;
 }

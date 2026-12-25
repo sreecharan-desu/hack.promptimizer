@@ -63,7 +63,10 @@ function includesNeedle(blob: string, needle: string) {
     try {
       const last = n.lastIndexOf("/");
       const body = n.slice(1, last);
-      if (body.length > 80 || /([+*]|\{\d*,?\d*\})\s*[+*{]|\([^)]*[+*{][^)]*\)\s*[+*{]/.test(body)) {
+      if (
+        body.length > 80 ||
+        /([+*]|\{\d*,?\d*\})\s*[+*{]|\([^)]*[+*{][^)]*\)\s*[+*{]/.test(body)
+      ) {
         return blob.includes(n);
       }
       const re = new RegExp(body, (n.slice(last + 1) || "i").slice(0, 5));
@@ -72,11 +75,15 @@ function includesNeedle(blob: string, needle: string) {
       return blob.includes(n.replace(/^\/|\/[a-z]*$/gi, ""));
     }
   }
-  return blob.includes(n.startsWith("/") ? n.replace(/^\/|\/[a-z]*$/gi, "") : n);
+  return blob.includes(
+    n.startsWith("/") ? n.replace(/^\/|\/[a-z]*$/gi, "") : n,
+  );
 }
 
 function promptLooksLikeCode(prompt: string) {
-  return /```|write (a |an )?(python|ts|typescript|javascript|sql|function|class)|def |SELECT /i.test(prompt);
+  return /```|write (a |an )?(python|ts|typescript|javascript|sql|function|class)|def |SELECT /i.test(
+    prompt,
+  );
 }
 
 function promptLooksNumeric(prompt: string) {
@@ -90,7 +97,9 @@ function promptLooksList(prompt: string) {
 }
 
 function answerHasCode(text: string) {
-  return /```|^\s*(def |function |class |const |let |import |SELECT )/m.test(text);
+  return /```|^\s*(def |function |class |const |let |import |SELECT )/m.test(
+    text,
+  );
 }
 
 function answerHasNumber(text: string) {
@@ -98,7 +107,10 @@ function answerHasNumber(text: string) {
 }
 
 function answerHasList(text: string) {
-  return /^(\s*[-*•]|\s*\d+[\).])/m.test(text) || text.split("\n").filter((l) => l.trim()).length >= 3;
+  return (
+    /^(\s*[-*•]|\s*\d+[\).])/m.test(text) ||
+    text.split("\n").filter((l) => l.trim()).length >= 3
+  );
 }
 
 /**
@@ -111,7 +123,14 @@ export function stage1Deterministic(input: {
   complexity: number;
   must_include?: string[];
   must_not_include?: string[];
-}): Omit<QualityVerdict, "escalate" | "self_consistency" | "judge" | "stage2_skipped" | "stage3_skipped"> {
+}): Omit<
+  QualityVerdict,
+  | "escalate"
+  | "self_consistency"
+  | "judge"
+  | "stage2_skipped"
+  | "stage3_skipped"
+> {
   const text = input.answer.trim();
   const blob = text.toLowerCase();
   const reasons: string[] = [];
@@ -208,13 +227,20 @@ export function stage1Deterministic(input: {
   // there is no must_include list — default coverage=1 would otherwise greenlight them.
   if (thin && (coverage < 0.85 || input.complexity >= 3)) {
     structure = Math.min(structure, 0.35);
-    reasons.push(coverage < 0.85 ? "thin_with_incomplete_coverage" : "thin_answer");
+    reasons.push(
+      coverage < 0.85 ? "thin_with_incomplete_coverage" : "thin_answer",
+    );
   }
 
   let score = 0.55 * coverage + 0.45 * structure;
   if (forbiddenHit) score = Math.min(score, 0.25);
 
-  if (input.complexity <= 2 && must.length === 0 && !forbiddenHit && !reasons.includes("expected_code")) {
+  if (
+    input.complexity <= 2 &&
+    must.length === 0 &&
+    !forbiddenHit &&
+    !reasons.includes("expected_code")
+  ) {
     score = Math.max(score, 0.82);
   }
   if (must.length > 0 && coverage >= 0.99 && !forbiddenHit) {
@@ -275,14 +301,22 @@ export function meanPairwiseSimilarity(texts: string[]): number {
   return n ? sum / n : 1;
 }
 
-function parseJudgeScores(raw: string): { correctness: number; completeness: number; usefulness: number } | null {
+function parseJudgeScores(
+  raw: string,
+): { correctness: number; completeness: number; usefulness: number } | null {
   try {
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    const obj = JSON.parse(jsonMatch ? jsonMatch[0] : raw) as Record<string, unknown>;
+    const obj = JSON.parse(jsonMatch ? jsonMatch[0] : raw) as Record<
+      string,
+      unknown
+    >;
     const correctness = Number(obj.correctness ?? obj.Correctness);
     const completeness = Number(obj.completeness ?? obj.Completeness);
     const usefulness = Number(obj.usefulness ?? obj.Usefulness);
-    if (![correctness, completeness, usefulness].every((x) => Number.isFinite(x))) return null;
+    if (
+      ![correctness, completeness, usefulness].every((x) => Number.isFinite(x))
+    )
+      return null;
     return {
       correctness: Math.max(0, Math.min(5, correctness)),
       completeness: Math.max(0, Math.min(5, completeness)),
@@ -310,15 +344,23 @@ export function pickJudgeModel(
     return dedicatedModel || "openai/gpt-oss-120b";
   }
   if (dedicatedModel) return dedicatedModel;
-  const family = (id: string) => id.split("/")[0]?.toLowerCase() || id.split("-")[0]?.toLowerCase() || id;
+  const family = (id: string) =>
+    id.split("/")[0]?.toLowerCase() || id.split("-")[0]?.toLowerCase() || id;
   const routedFamily = family(routedId);
   const other = fleet.find((m) => family(m.id) !== routedFamily);
   return other?.id ?? fleet.find((m) => m.id !== routedId)?.id ?? null;
 }
 
-export type SampleFn = (args: { temperature: number; max_tokens?: number }) => Promise<string>;
+export type SampleFn = (args: {
+  temperature: number;
+  max_tokens?: number;
+}) => Promise<string>;
 
-export type JudgeFn = (args: { prompt: string; answer: string; judgeModel: string }) => Promise<string>;
+export type JudgeFn = (args: {
+  prompt: string;
+  answer: string;
+  judgeModel: string;
+}) => Promise<string>;
 
 /**
  * Full three-stage gate. Stages 2–3 only run when needed / sampled.
@@ -347,7 +389,8 @@ export async function evaluateQualityGate(input: {
       escalate: baseEscalate,
       self_consistency: null,
       judge: null,
-      stage2_skipped: !s1.confident && input.allow_expensive === false ? true : undefined,
+      stage2_skipped:
+        !s1.confident && input.allow_expensive === false ? true : undefined,
       stage3_skipped: s1.confident ? true : undefined,
     };
   }
@@ -388,9 +431,11 @@ export async function evaluateQualityGate(input: {
     reasons.push("stage2_skipped");
   }
 
-  const stillUncertain = escalate || selfConsistency == null || selfConsistency < 0.9;
+  const stillUncertain =
+    escalate || selfConsistency == null || selfConsistency < 0.9;
   const rand = input.random ?? Math.random;
-  const sampleJudge = !input.force_no_judge && stillUncertain && rand() < judgeSampleRate();
+  const sampleJudge =
+    !input.force_no_judge && stillUncertain && rand() < judgeSampleRate();
 
   let judge: QualityVerdict["judge"] = null;
   let stage3_skipped = !sampleJudge;
@@ -406,7 +451,9 @@ export async function evaluateQualityGate(input: {
         });
         const parsed = parseJudgeScores(raw);
         if (parsed) {
-          const weighted = (2 * parsed.correctness + parsed.completeness + parsed.usefulness) / 20;
+          const weighted =
+            (2 * parsed.correctness + parsed.completeness + parsed.usefulness) /
+            20;
           judge = { ...parsed, weighted, model: judgeModel };
           stage = 3;
           score = weighted;

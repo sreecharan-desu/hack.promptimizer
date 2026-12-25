@@ -1,7 +1,16 @@
 import { cookies } from "next/headers";
 import { authConfigured, ensureSchema, getSql } from "./db";
 import { canonicalProviderUrl } from "./provider-url";
-import { decryptText, encryptText, hashPassword, hashToken, newApiKey, newId, newSessionToken, verifyPassword } from "./crypto";
+import {
+  decryptText,
+  encryptText,
+  hashPassword,
+  hashToken,
+  newApiKey,
+  newId,
+  newSessionToken,
+  verifyPassword,
+} from "./crypto";
 
 export const COOKIE = "pmz_session";
 
@@ -50,16 +59,32 @@ function publicUser(row: unknown): User {
   };
 }
 
-export async function createUser(input: { email: string; password: string; name: string }) {
+export async function createUser(input: {
+  email: string;
+  password: string;
+  name: string;
+}) {
   await ensureSchema();
   const email = input.email.trim().toLowerCase();
   if (!email.includes("@") || input.password.length < 8) {
-    throw Object.assign(new Error("Use a valid email and a password of at least 8 characters."), { status: 400 });
+    throw Object.assign(
+      new Error("Use a valid email and a password of at least 8 characters."),
+      { status: 400 },
+    );
   }
   const sql = getSql();
   const existing = await sql`SELECT id FROM users WHERE email = ${email}`;
-  if (existing.length) throw Object.assign(new Error("An account with that email already exists."), { status: 409 });
-  const user = { id: newId("usr"), email, name: input.name.trim() || email.split("@")[0], password_hash: hashPassword(input.password) };
+  if (existing.length)
+    throw Object.assign(
+      new Error("An account with that email already exists."),
+      { status: 409 },
+    );
+  const user = {
+    id: newId("usr"),
+    email,
+    name: input.name.trim() || email.split("@")[0],
+    password_hash: hashPassword(input.password),
+  };
   await sql`
     INSERT INTO users (id, email, name, password_hash)
     VALUES (${user.id}, ${user.email}, ${user.name}, ${user.password_hash})
@@ -76,21 +101,34 @@ export async function loginUser(email: string, password: string) {
   const row = rows[0];
   const hash = row ? String(asRecord(row).password_hash ?? "") : "";
   if (row && !hash) {
-    throw Object.assign(new Error("This account uses Google. Continue with Google."), { status: 401 });
+    throw Object.assign(
+      new Error("This account uses Google. Continue with Google."),
+      { status: 401 },
+    );
   }
   if (!row || !verifyPassword(password, hash)) {
-    throw Object.assign(new Error("Email or password is wrong."), { status: 401 });
+    throw Object.assign(new Error("Email or password is wrong."), {
+      status: 401,
+    });
   }
   if (!asRecord(row).email_verified_at) {
-    throw Object.assign(new Error("Verify your email first. We can send another link."), {
-      status: 403,
-      code: "unverified",
-    });
+    throw Object.assign(
+      new Error("Verify your email first. We can send another link."),
+      {
+        status: 403,
+        code: "unverified",
+      },
+    );
   }
   return publicUser(row);
 }
 
-export async function upsertGoogleUser(input: { email: string; name: string; sub: string; picture?: string }) {
+export async function upsertGoogleUser(input: {
+  email: string;
+  name: string;
+  sub: string;
+  picture?: string;
+}) {
   await ensureSchema();
   const email = input.email.trim().toLowerCase();
   const name = input.name.trim() || email.split("@")[0];
@@ -105,7 +143,8 @@ export async function upsertGoogleUser(input: { email: string; name: string; sub
   if (existing[0]) {
     const row = asRecord(existing[0]);
     const nextName = String(row.name || "") || name;
-    const nextAvatar = picture ?? (row.avatar_url ? String(row.avatar_url) : null);
+    const nextAvatar =
+      picture ?? (row.avatar_url ? String(row.avatar_url) : null);
     const wasVerified = Boolean(row.email_verified_at);
     await sql`
       UPDATE users
@@ -144,7 +183,8 @@ export async function deleteUser(userId: string) {
   await ensureSchema();
   await getSql()`DELETE FROM users WHERE id = ${userId}`;
   try {
-    const { destroySession, accountSessionId, invalidateOwnerCaches } = await import("./engine");
+    const { destroySession, accountSessionId, invalidateOwnerCaches } =
+      await import("./engine");
     await invalidateOwnerCaches(userId);
     await destroySession(accountSessionId(userId), userId);
   } catch {
@@ -154,7 +194,9 @@ export async function deleteUser(userId: string) {
 
 export async function setPassword(userId: string, password: string) {
   if (password.length < 8) {
-    throw Object.assign(new Error("Use a password of at least 8 characters."), { status: 400 });
+    throw Object.assign(new Error("Use a password of at least 8 characters."), {
+      status: 400,
+    });
   }
   await ensureSchema();
   const sql = getSql();
@@ -246,7 +288,10 @@ export async function userFromApiKey(raw: string) {
   return publicUser(row);
 }
 
-export async function saveProvider(userId: string, session: PersistableSession) {
+export async function saveProvider(
+  userId: string,
+  session: PersistableSession,
+) {
   await upsertProviderConnection(userId, session);
 }
 
@@ -255,7 +300,12 @@ export async function persistMultiProviderSession(
   userId: string,
   session: {
     baseline_model: string | null;
-    connections: Array<{ id: string; label: string; base_url: string; api_key: string }>;
+    connections: Array<{
+      id: string;
+      label: string;
+      base_url: string;
+      api_key: string;
+    }>;
     models: Array<{ provider_id?: string } & Record<string, unknown>>;
   },
 ) {
@@ -264,9 +314,12 @@ export async function persistMultiProviderSession(
   // longer connected, otherwise a later rebuild (sessionForUser) resurrects
   // disconnected providers with stale model slugs.
   const keep = new Set(
-    session.connections.map((c) => canonicalProviderUrl(c.base_url)).filter(Boolean),
+    session.connections
+      .map((c) => canonicalProviderUrl(c.base_url))
+      .filter(Boolean),
   );
-  const rows = await getSql()`SELECT id, base_url FROM providers WHERE user_id = ${userId}`;
+  const rows =
+    await getSql()`SELECT id, base_url FROM providers WHERE user_id = ${userId}`;
   for (const row of rows) {
     const r = asRecord(row);
     const base = canonicalProviderUrl(String(r.base_url));
@@ -287,7 +340,10 @@ export async function persistMultiProviderSession(
 }
 
 /** Upsert one host connection; other hosts stay connected. */
-export async function upsertProviderConnection(userId: string, session: PersistableSession) {
+export async function upsertProviderConnection(
+  userId: string,
+  session: PersistableSession,
+) {
   await ensureSchema();
   const sql = getSql();
   const base = canonicalProviderUrl(session.base_url);
@@ -297,7 +353,9 @@ export async function upsertProviderConnection(userId: string, session: Persista
   const twins = await sql`
     SELECT id, base_url FROM providers WHERE user_id = ${userId}
   `;
-  const keep = twins.find((row) => canonicalProviderUrl(String(asRecord(row).base_url)) === base);
+  const keep = twins.find(
+    (row) => canonicalProviderUrl(String(asRecord(row).base_url)) === base,
+  );
   for (const row of twins) {
     const r = asRecord(row);
     const b = canonicalProviderUrl(String(r.base_url));
@@ -352,10 +410,14 @@ export async function upsertProviderConnection(userId: string, session: Persista
 }
 
 /** Drop one persisted host by base URL (and optional connection id match on fleet). */
-export async function deleteProviderConnection(userId: string, baseUrl: string) {
+export async function deleteProviderConnection(
+  userId: string,
+  baseUrl: string,
+) {
   await ensureSchema();
   const base = canonicalProviderUrl(baseUrl);
-  const rows = await getSql()`SELECT id, base_url FROM providers WHERE user_id = ${userId}`;
+  const rows =
+    await getSql()`SELECT id, base_url FROM providers WHERE user_id = ${userId}`;
   for (const row of rows) {
     const r = asRecord(row);
     if (canonicalProviderUrl(String(r.base_url)) !== base) continue;
@@ -363,12 +425,16 @@ export async function deleteProviderConnection(userId: string, baseUrl: string) 
   }
 }
 
-export async function loadDefaultProvider(userId: string): Promise<SavedProvider | null> {
+export async function loadDefaultProvider(
+  userId: string,
+): Promise<SavedProvider | null> {
   const all = await loadAllProviderConnections(userId);
   return all.find((p) => p.mode === "byok") ?? all[0] ?? null;
 }
 
-export async function loadAllProviderConnections(userId: string): Promise<SavedProvider[]> {
+export async function loadAllProviderConnections(
+  userId: string,
+): Promise<SavedProvider[]> {
   await ensureSchema();
   const rows = await getSql()`
     SELECT id, user_id, label, mode, base_url, api_key_encrypted, baseline_model, fleet_json
@@ -385,11 +451,17 @@ export async function loadAllProviderConnections(userId: string): Promise<SavedP
       label,
       mode: "byok",
       base_url: base,
-      api_key: decryptText(r.api_key_encrypted ? String(r.api_key_encrypted) : ""),
+      api_key: decryptText(
+        r.api_key_encrypted ? String(r.api_key_encrypted) : "",
+      ),
       baseline_model: r.baseline_model ? String(r.baseline_model) : null,
       models: r.fleet_json ? JSON.parse(String(r.fleet_json)) : [],
       provider_key: (() => {
-        const models = r.fleet_json ? (JSON.parse(String(r.fleet_json)) as Array<{ provider_id?: string }>) : [];
+        const models = r.fleet_json
+          ? (JSON.parse(String(r.fleet_json)) as Array<{
+              provider_id?: string;
+            }>)
+          : [];
         const fromModel = models[0]?.provider_id;
         if (fromModel) return fromModel;
         const slug = label.toLowerCase().replace(/\s+/g, "");
@@ -479,32 +551,51 @@ export function usageDetailFromMeta(
   },
 ): UsageDetail {
   const quality =
-    typeof meta.quality === "object" && meta.quality && !Array.isArray(meta.quality)
+    typeof meta.quality === "object" &&
+    meta.quality &&
+    !Array.isArray(meta.quality)
       ? (meta.quality as Record<string, unknown>)
       : null;
   return {
     request_id: meta.request_id ? String(meta.request_id) : undefined,
     rationale: meta.rationale ? String(meta.rationale) : undefined,
     initial_model: meta.initial_model ? String(meta.initial_model) : undefined,
-    final_model: meta.final_model ? String(meta.final_model) : meta.model ? String(meta.model) : undefined,
-    baseline_model: meta.baseline_model ? String(meta.baseline_model) : undefined,
+    final_model: meta.final_model
+      ? String(meta.final_model)
+      : meta.model
+        ? String(meta.model)
+        : undefined,
+    baseline_model: meta.baseline_model
+      ? String(meta.baseline_model)
+      : undefined,
     complexity: meta.complexity == null ? null : Number(meta.complexity),
     category: meta.category ? String(meta.category) : undefined,
-    routing_policy: meta.routing_policy ? String(meta.routing_policy) : undefined,
-    escalation_reason: meta.escalation_reason ? String(meta.escalation_reason) : null,
+    routing_policy: meta.routing_policy
+      ? String(meta.routing_policy)
+      : undefined,
+    escalation_reason: meta.escalation_reason
+      ? String(meta.escalation_reason)
+      : null,
     cache_mode: cacheModeFromMeta(meta),
     exact_cache_hit: Boolean(meta.exact_cache_hit),
     prefix_cache_hit: Boolean(meta.prefix_cache_hit),
     prompt_cache_hit: Boolean(meta.prompt_cache_hit),
     semantic_cache_hit: Boolean(meta.semantic_cache_hit),
-    semantic_similarity: meta.semantic_similarity == null ? null : Number(meta.semantic_similarity),
+    semantic_similarity:
+      meta.semantic_similarity == null
+        ? null
+        : Number(meta.semantic_similarity),
     prompt_tokens: cost.prompt_tokens,
     completion_tokens: cost.completion_tokens,
     cached_tokens: cost.cached_tokens,
-    estimated_cost_usd: meta.estimated_cost_usd == null ? null : Number(meta.estimated_cost_usd),
-    estimated_quality: meta.estimated_quality == null ? null : Number(meta.estimated_quality),
+    estimated_cost_usd:
+      meta.estimated_cost_usd == null ? null : Number(meta.estimated_cost_usd),
+    estimated_quality:
+      meta.estimated_quality == null ? null : Number(meta.estimated_quality),
     quality_score: quality && "score" in quality ? Number(quality.score) : null,
-    quality_notes: Array.isArray(quality?.notes) ? quality.notes.map(String) : undefined,
+    quality_notes: Array.isArray(quality?.notes)
+      ? quality.notes.map(String)
+      : undefined,
     rejected: meta.rejected,
     latency_ms: meta.latency_ms == null ? null : Number(meta.latency_ms),
   };
@@ -608,13 +699,18 @@ function eventFromRow(row: unknown): UsageEvent {
     escalated: Boolean(r.escalated),
     quality: r.quality == null ? null : num(r.quality),
     semantic_hit: Boolean(r.semantic_hit),
-    semantic_similarity: r.semantic_similarity == null ? null : num(r.semantic_similarity),
+    semantic_similarity:
+      r.semantic_similarity == null ? null : num(r.semantic_similarity),
     quality_gate: r.quality_gate ? String(r.quality_gate) : "",
     quality_audit: Boolean(r.quality_audit),
-    quality_audit_pass: r.quality_audit_pass == null ? null : Boolean(r.quality_audit_pass),
+    quality_audit_pass:
+      r.quality_audit_pass == null ? null : Boolean(r.quality_audit_pass),
     prompt: r.prompt == null || r.prompt === "" ? null : String(r.prompt),
     detail: parseDetail(r.detail_json),
-    created_at: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
+    created_at:
+      r.created_at instanceof Date
+        ? r.created_at.toISOString()
+        : String(r.created_at),
   };
 }
 
@@ -667,7 +763,8 @@ export async function savingsForUser(userId: string): Promise<SavingsSummary> {
     cache_saved_usd: num(t.cache_saved_usd),
     cache_hits: num(t.cache_hits),
     semantic_hits: num(t.semantic_hits),
-    avg_semantic_similarity: t.avg_semantic_similarity == null ? null : num(t.avg_semantic_similarity),
+    avg_semantic_similarity:
+      t.avg_semantic_similarity == null ? null : num(t.avg_semantic_similarity),
     escalations: num(t.escalations),
     avg_quality: t.avg_quality == null ? null : num(t.avg_quality),
     quality_gate_pass_rate: gated ? num(t.quality_passes) / gated : null,
@@ -732,7 +829,9 @@ export async function saveQualityProfiles(
   }
 }
 
-export async function loadQualityProfiles(userId: string): Promise<StoredQualityProfile[]> {
+export async function loadQualityProfiles(
+  userId: string,
+): Promise<StoredQualityProfile[]> {
   if (!authConfigured()) return [];
   await ensureSchema();
   const rows = await getSql()`
@@ -750,8 +849,12 @@ export async function loadQualityProfiles(userId: string): Promise<StoredQuality
       coding_quality: num(r.coding_quality),
       extraction_quality: num(r.extraction_quality),
       factual_quality: num(r.factual_quality),
-      source_benchmark_id: r.source_benchmark_id == null ? null : String(r.source_benchmark_id),
-      updated_at: r.updated_at instanceof Date ? r.updated_at.toISOString() : String(r.updated_at),
+      source_benchmark_id:
+        r.source_benchmark_id == null ? null : String(r.source_benchmark_id),
+      updated_at:
+        r.updated_at instanceof Date
+          ? r.updated_at.toISOString()
+          : String(r.updated_at),
     };
   });
 }

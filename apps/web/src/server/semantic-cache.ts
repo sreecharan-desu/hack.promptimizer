@@ -146,9 +146,15 @@ export function canonicalizeSemanticPrompt(text: string): string {
     .replace(/\bsubtract(?:ed)?\s+from\b/g, "-");
   // 17x24 / 17 x 24 → 17 * 24
   s = s.replace(/(\d+(?:\.\d+)?)\s*[xX]\s*(\d+(?:\.\d+)?)/g, "$1 * $2");
-  s = s.replace(/\b(?:please|kindly|compute|calculate|evaluate|solve|determine|find|tell\s+me|give\s+me|can\s+you|could\s+you)\b/g, " ");
+  s = s.replace(
+    /\b(?:please|kindly|compute|calculate|evaluate|solve|determine|find|tell\s+me|give\s+me|can\s+you|could\s+you)\b/g,
+    " ",
+  );
   s = s.replace(/\bwhat(?:'s|s)?\b/g, " ");
-  s = s.replace(/\b(?:is|are|the|a|an|of|to|for|result|answer|equals?|=)\b/g, " ");
+  s = s.replace(
+    /\b(?:is|are|the|a|an|of|to|for|result|answer|equals?|=)\b/g,
+    " ",
+  );
   s = s.replace(/\s*([*+/])\s*/g, " $1 ");
   s = s.replace(/[^a-z0-9_*+./\s-]+/g, " ");
   return s.replace(/\s+/g, " ").trim();
@@ -166,13 +172,16 @@ export function extractPromptEntities(text: string): PromptEntities {
   const raw = normalizeCachePrompt(text);
   const numbers = (canon.match(/\d+(?:\.\d+)?/g) ?? []).map(String);
   const ops = (canon.match(/[*+/-]/g) ?? []) as Array<"*" | "+" | "-" | "/">;
-  const negated = /\b(not|never|no|without|isn't|aren't|wasn't|weren't|don't|doesn't|didn't|cannot|can't)\b/i.test(
-    raw,
-  );
+  const negated =
+    /\b(not|never|no|without|isn't|aren't|wasn't|weren't|don't|doesn't|didn't|cannot|can't)\b/i.test(
+      raw,
+    );
   const tokens = canon
     .split(/[^a-z0-9]+/)
     .map((t) => t.trim())
-    .filter((t) => t.length > 1 && !STOPWORDS.has(t) && !/^\d+(?:\.\d+)?$/.test(t));
+    .filter(
+      (t) => t.length > 1 && !STOPWORDS.has(t) && !/^\d+(?:\.\d+)?$/.test(t),
+    );
   return { numbers, ops, negated, tokens };
 }
 
@@ -214,13 +223,16 @@ export function entitiesCompatible(a: string, b: string): boolean {
   let inter = 0;
   for (const t of setA) if (setB.has(t)) inter += 1;
   const union = new Set([...setA, ...setB]).size || 1;
-  return inter / union >= 0.5 && inter >= Math.min(2, Math.min(setA.size, setB.size));
+  return (
+    inter / union >= 0.5 && inter >= Math.min(2, Math.min(setA.size, setB.size))
+  );
 }
 
 /** Lightweight hashed bag-of-tokens + char-trigrams → fixed vector (no external embed API). */
 export function embedText(text: string): number[] {
   const vec = new Float64Array(DIM);
-  const normalized = canonicalizeSemanticPrompt(text) || normalizeCachePrompt(text);
+  const normalized =
+    canonicalizeSemanticPrompt(text) || normalizeCachePrompt(text);
   if (!normalized) return Array.from(vec);
 
   const tokens = normalized.split(/[^a-z0-9_+./-]+/).filter(Boolean);
@@ -262,7 +274,10 @@ export function cosineSimilarity(a: number[], b: number[]) {
 }
 
 /** Sentences/clauses in `prompt` that are weakly covered by `cachedPrompt`. */
-export function extractNovelParts(prompt: string, cachedPrompt: string): { novel: string; shared_ratio: number } {
+export function extractNovelParts(
+  prompt: string,
+  cachedPrompt: string,
+): { novel: string; shared_ratio: number } {
   const parts = prompt
     .split(/(?<=[.!?])\s+|\n+/)
     .map((p) => p.trim())
@@ -298,8 +313,14 @@ async function loadIndex(owner?: string | null): Promise<SemanticEntry[]> {
   return Array.isArray(rows) ? rows : [];
 }
 
-async function saveIndex(owner: string | null | undefined, rows: SemanticEntry[]) {
-  const max = Math.max(32, Number(process.env.SEMANTIC_CACHE_SIZE ?? 200) || 200);
+async function saveIndex(
+  owner: string | null | undefined,
+  rows: SemanticEntry[],
+) {
+  const max = Math.max(
+    32,
+    Number(process.env.SEMANTIC_CACHE_SIZE ?? 200) || 200,
+  );
   await cacheSet(indexKey(owner), rows.slice(-max));
 }
 
@@ -332,15 +353,26 @@ function pickMatch(
   const promptNorm = normalizeCachePrompt(prompt);
   const promptCanon = canonicalizeSemanticPrompt(prompt);
 
-  type Cand = { entry: SemanticEntry; sim: number; compatible: boolean; sameCanon: boolean; sameNorm: boolean };
+  type Cand = {
+    entry: SemanticEntry;
+    sim: number;
+    compatible: boolean;
+    sameCanon: boolean;
+    sameNorm: boolean;
+  };
   let bestAny: Cand | null = null;
   let bestSafe: Cand | null = null;
 
   for (const { entry, sim: rawSim } of candidates) {
     if (!entry?.answer) continue;
-    const sameNorm = Boolean(promptNorm && promptNorm === normalizeCachePrompt(entry.prompt));
-    const sameCanon = Boolean(promptCanon && promptCanon === canonicalizeSemanticPrompt(entry.prompt));
-    const compatible = sameNorm || sameCanon || entitiesCompatible(prompt, entry.prompt);
+    const sameNorm = Boolean(
+      promptNorm && promptNorm === normalizeCachePrompt(entry.prompt),
+    );
+    const sameCanon = Boolean(
+      promptCanon && promptCanon === canonicalizeSemanticPrompt(entry.prompt),
+    );
+    const compatible =
+      sameNorm || sameCanon || entitiesCompatible(prompt, entry.prompt);
     const sim = sameNorm || sameCanon ? 1 : rawSim;
     const cand: Cand = { entry, sim, compatible, sameCanon, sameNorm };
     if (!bestAny || sim > bestAny.sim) bestAny = cand;
@@ -356,10 +388,21 @@ function pickMatch(
   const { novel, shared_ratio } = extractNovelParts(prompt, pick.entry.prompt);
 
   if (!pick.compatible) {
-    return { entry: pick.entry, similarity: pick.sim, mode: "miss", novel: prompt, shared_ratio };
+    return {
+      entry: pick.entry,
+      similarity: pick.sim,
+      mode: "miss",
+      novel: prompt,
+      shared_ratio,
+    };
   }
 
-  if (pick.sameNorm || pick.sameCanon || pick.sim >= full || (pick.sim >= paraphrase && pick.compatible)) {
+  if (
+    pick.sameNorm ||
+    pick.sameCanon ||
+    pick.sim >= full ||
+    (pick.sim >= paraphrase && pick.compatible)
+  ) {
     return {
       entry: pick.entry,
       similarity: pick.sameNorm || pick.sameCanon ? 1 : pick.sim,
@@ -369,22 +412,46 @@ function pickMatch(
     };
   }
   if (pick.sim >= threshold) {
-    return { entry: pick.entry, similarity: pick.sim, mode: "hybrid", novel, shared_ratio };
+    return {
+      entry: pick.entry,
+      similarity: pick.sim,
+      mode: "hybrid",
+      novel,
+      shared_ratio,
+    };
   }
-  return { entry: pick.entry, similarity: pick.sim, mode: "miss", novel: prompt, shared_ratio };
+  return {
+    entry: pick.entry,
+    similarity: pick.sim,
+    mode: "miss",
+    novel: prompt,
+    shared_ratio,
+  };
 }
 
-export async function findSimilar(prompt: string, owner?: string | null): Promise<SemanticMatch | null> {
+export async function findSimilar(
+  prompt: string,
+  owner?: string | null,
+): Promise<SemanticMatch | null> {
   if (!semanticEnabled()) return null;
 
   // Qdrant path (Cloud / self-hosted) when configured.
   try {
-    const { qdrantConfigured, searchSemanticPoints } = await import("./qdrant-semantic");
+    const { qdrantConfigured, searchSemanticPoints } = await import(
+      "./qdrant-semantic"
+    );
     if (qdrantConfigured() && owner) {
       const { embedQuery } = await import("./embeddings");
       const vector = await embedQuery(prompt, embedText);
-      const hits = await searchSemanticPoints({ vector, owner: String(owner), limit: 8 });
-      const candidates = hits.map((h) => ({ entry: entryFromPayload(h.payload), sim: h.score }));
+      const hits = await searchSemanticPoints({
+        vector,
+        owner: String(owner),
+        limit: 8,
+      });
+      const candidates = hits.map((h) => ({
+        entry: entryFromPayload(h.payload),
+        sim: h.score,
+      }));
       const match = pickMatch(prompt, candidates);
       if (match && match.mode !== "miss") return match;
       // Fall through to Redis/memory if Qdrant has no usable hit.
@@ -430,16 +497,22 @@ export async function rememberSemantic(input: {
 
   let wroteQdrant = false;
   try {
-    const { qdrantConfigured, upsertSemanticPoint } = await import("./qdrant-semantic");
+    const { qdrantConfigured, upsertSemanticPoint } = await import(
+      "./qdrant-semantic"
+    );
     if (!qdrantConfigured()) {
       // Redis-only path (local/dev without Qdrant).
     } else if (!input.owner) {
       console.warn("[semantic-cache] skip qdrant upsert: missing owner");
     } else {
-      const { embedQuery, embeddingBackend, embeddingDim } = await import("./embeddings");
+      const { embedQuery, embeddingBackend, embeddingDim } = await import(
+        "./embeddings"
+      );
       const vector = await embedQuery(input.prompt, embedText);
       if (vector.length !== embeddingDim()) {
-        throw new Error(`embedding dim mismatch: got ${vector.length}, expected ${embeddingDim()}`);
+        throw new Error(
+          `embedding dim mismatch: got ${vector.length}, expected ${embeddingDim()}`,
+        );
       }
       await upsertSemanticPoint({
         vector,
@@ -458,7 +531,10 @@ export async function rememberSemantic(input: {
       wroteQdrant = true;
     }
   } catch (err) {
-    console.warn("[semantic-cache] qdrant upsert failed; falling back to redis", err);
+    console.warn(
+      "[semantic-cache] qdrant upsert failed; falling back to redis",
+      err,
+    );
   }
 
   // Always keep a Redis/memory copy as hot fallback (and for unit tests without Qdrant).
@@ -486,7 +562,8 @@ export function buildHybridMessages(
     match.entry.answer.slice(0, 6000),
     "",
     "=== NOVEL / DISSIMILAR FOCUS ===",
-    match.novel.slice(0, 4000) || "(minor wording change — adapt the cached answer carefully)",
+    match.novel.slice(0, 4000) ||
+      "(minor wording change — adapt the cached answer carefully)",
   ].join("\n");
 
   const reference = {

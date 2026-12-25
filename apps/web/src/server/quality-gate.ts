@@ -74,7 +74,9 @@ export function runQualityGate(input: {
   const audit_notes: string[] = [];
 
   if (audit) {
-    const must = input.must_include?.length ? input.must_include : extractMustFromPrompt(input.prompt);
+    const must = input.must_include?.length
+      ? input.must_include
+      : extractMustFromPrompt(input.prompt);
     const auditScore = stage1Deterministic({
       answer: input.answer,
       prompt: input.prompt,
@@ -90,7 +92,8 @@ export function runQualityGate(input: {
     }
   }
 
-  const gate: "pass" | "fail" = base.gate === "fail" || audit_pass === false ? "fail" : "pass";
+  const gate: "pass" | "fail" =
+    base.gate === "fail" || audit_pass === false ? "fail" : "pass";
 
   return {
     score: base.score,

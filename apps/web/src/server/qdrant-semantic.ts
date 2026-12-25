@@ -23,7 +23,11 @@ export function qdrantConfigured() {
 }
 
 export function qdrantCollection() {
-  return resolvedCollection || process.env.QDRANT_COLLECTION?.trim() || "promptimizer_semantic_2048";
+  return (
+    resolvedCollection ||
+    process.env.QDRANT_COLLECTION?.trim() ||
+    "promptimizer_semantic_2048"
+  );
 }
 
 function configuredCollectionName() {
@@ -39,7 +43,9 @@ function collectionForDim(dim: number) {
   return `${configured.replace(/_\d+$/, "")}_${dim}`;
 }
 
-function vectorSize(info: { config?: { params?: { vectors?: unknown } } }): number | null {
+function vectorSize(info: {
+  config?: { params?: { vectors?: unknown } };
+}): number | null {
   const vectors = info.config?.params?.vectors;
   if (vectors && typeof vectors === "object" && "size" in vectors) {
     return Number((vectors as { size?: number }).size);
@@ -73,7 +79,10 @@ async function ensureOwnerIndex(q: QdrantClient, name: string) {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (!/already exists|duplicate|conflict/i.test(msg)) {
-      const status = typeof err === "object" && err && "status" in err ? Number((err as { status: number }).status) : 0;
+      const status =
+        typeof err === "object" && err && "status" in err
+          ? Number((err as { status: number }).status)
+          : 0;
       if (status !== 409) throw err;
     }
   }

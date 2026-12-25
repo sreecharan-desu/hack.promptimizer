@@ -6,7 +6,11 @@ export function estimateCost(
   outputTokens: number,
   cacheReadTokens = 0,
 ): CostEstimate {
-  if (!model.pricing?.known || !model.pricing.prompt || !model.pricing.completion) {
+  if (
+    !model.pricing?.known ||
+    !model.pricing.prompt ||
+    !model.pricing.completion
+  ) {
     throw new Error(`No pricing information for '${model.model_id}'`);
   }
   const inputBillable = Math.max(0, inputTokens - cacheReadTokens);
@@ -31,7 +35,11 @@ export function estimateCost(
 }
 
 /** Planning estimate using expected I/O sizes when usage is unknown. */
-export function estimatePlanningCost(model: ModelProfile, expectedIn: number, expectedOut: number): number {
+export function estimatePlanningCost(
+  model: ModelProfile,
+  expectedIn: number,
+  expectedOut: number,
+): number {
   try {
     return estimateCost(model, expectedIn, expectedOut, 0).total_cost_usd;
   } catch {

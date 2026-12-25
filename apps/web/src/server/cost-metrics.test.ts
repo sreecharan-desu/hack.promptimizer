@@ -41,7 +41,13 @@ describe("routing metrics", () => {
 
 describe("quality short answers", () => {
   it("correct short answer is not degraded", () => {
-    const r = scoreAnswerLike("Paris", "What is the capital of France?", 1, 0.62, ["Paris"]);
+    const r = scoreAnswerLike(
+      "Paris",
+      "What is the capital of France?",
+      1,
+      0.62,
+      ["Paris"],
+    );
     assert.equal(r.degraded, false);
     assert.ok(r.score >= 0.75);
   });

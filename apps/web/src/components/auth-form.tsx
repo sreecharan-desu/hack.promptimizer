@@ -29,7 +29,9 @@ export function AuthForm({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(errorCode ? ERRORS[errorCode] ?? "Could not sign in." : null);
+  const [error, setError] = useState<string | null>(
+    errorCode ? (ERRORS[errorCode] ?? "Could not sign in.") : null,
+  );
   const [unverified, setUnverified] = useState(false);
   const [busy, setBusy] = useState(false);
   const dest = safeNext(next);
@@ -40,18 +42,23 @@ export function AuthForm({
     setError(null);
     setUnverified(false);
     try {
-      const response = await fetch(mode === "signup" ? "/api/auth/signup" : "/api/auth/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
-      });
+      const response = await fetch(
+        mode === "signup" ? "/api/auth/signup" : "/api/auth/login",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name, email, password }),
+        },
+      );
       const data = await response.json();
       if (!response.ok) {
         if (data.code === "unverified") setUnverified(true);
         throw new Error(data.detail ?? "Request failed");
       }
       if (data.verify) {
-        router.push(`/verify?sent=1&email=${encodeURIComponent(email.trim().toLowerCase())}`);
+        router.push(
+          `/verify?sent=1&email=${encodeURIComponent(email.trim().toLowerCase())}`,
+        );
         return;
       }
       invalidateMe();
@@ -74,7 +81,9 @@ export function AuthForm({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      router.push(`/verify?sent=1&email=${encodeURIComponent(email.trim().toLowerCase())}`);
+      router.push(
+        `/verify?sent=1&email=${encodeURIComponent(email.trim().toLowerCase())}`,
+      );
     } finally {
       setBusy(false);
     }
@@ -85,11 +94,16 @@ export function AuthForm({
   return (
     <AuthPanel
       title={mode === "signup" ? "Create an account" : "Sign in"}
-      dek={mode === "signup" ? "Then open the console and mint an API key." : "Access the console, keys, and savings."}
+      dek={
+        mode === "signup"
+          ? "Then open the console and mint an API key."
+          : "Access the console, keys, and savings."
+      }
     >
       {!configured ? (
         <p className="rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3 text-sm text-secondary">
-          Accounts need DATABASE_URL, AUTH_SECRET, and ENCRYPTION_KEY in the environment.
+          Accounts need DATABASE_URL, AUTH_SECRET, and ENCRYPTION_KEY in the
+          environment.
         </p>
       ) : (
         <div className="space-y-4">
@@ -107,7 +121,8 @@ export function AuthForm({
           </div>
           {emailSignupBlocked ? (
             <p className="rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3 text-sm text-secondary">
-              Email signup needs GOOGLE_MAIL_USER and GOOGLE_MAIL_PASSWORD so we can send a verification link.
+              Email signup needs GOOGLE_MAIL_USER and GOOGLE_MAIL_PASSWORD so we
+              can send a verification link.
             </p>
           ) : (
             <form onSubmit={submit} className="space-y-4">
@@ -137,11 +152,17 @@ export function AuthForm({
               </label>
               <div>
                 <div className="flex items-center justify-between">
-                  <label htmlFor="auth-password" className="text-sm text-secondary">
+                  <label
+                    htmlFor="auth-password"
+                    className="text-sm text-secondary"
+                  >
                     Password
                   </label>
                   {mode === "login" ? (
-                    <Link href="/forgot-password" className="text-sm text-primary">
+                    <Link
+                      href="/forgot-password"
+                      className="text-sm text-primary"
+                    >
                       Forgot password?
                     </Link>
                   ) : null}
@@ -153,7 +174,9 @@ export function AuthForm({
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                  autoComplete={
+                    mode === "signup" ? "new-password" : "current-password"
+                  }
                   placeholder="At least 8 characters"
                   className={AUTH_FIELD}
                 />
@@ -174,7 +197,11 @@ export function AuthForm({
                 disabled={busy}
                 className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary text-sm font-medium text-background disabled:opacity-60"
               >
-                {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
+                {busy
+                  ? "Please wait…"
+                  : mode === "signup"
+                    ? "Create account"
+                    : "Sign in"}
               </button>
             </form>
           )}

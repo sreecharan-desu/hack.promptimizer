@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 
 /** Format timestamps in the viewer's local timezone (SSR stores UTC). */
-export function LocalWhen({ iso, className }: { iso: string; className?: string }) {
+export function LocalWhen({
+  iso,
+  className,
+}: {
+  iso: string;
+  className?: string;
+}) {
   const [label, setLabel] = useState(() =>
     new Date(iso).toLocaleString("en-IN", {
       timeZone: "UTC",
@@ -29,7 +35,11 @@ export function LocalWhen({ iso, className }: { iso: string; className?: string 
   }, [iso]);
 
   return (
-    <time dateTime={iso} className={className} title={new Date(iso).toISOString()}>
+    <time
+      dateTime={iso}
+      className={className}
+      title={new Date(iso).toISOString()}
+    >
       {label}
     </time>
   );

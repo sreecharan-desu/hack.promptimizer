@@ -21,7 +21,11 @@ test("npm pack exports the dist files that are actually packed", () => {
     const listing = execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" })
       .split("\n")
       .filter(Boolean);
-    const manifest = JSON.parse(execFileSync("tar", ["-xOf", tarball, "package/package.json"], { encoding: "utf8" }));
+    const manifest = JSON.parse(
+      execFileSync("tar", ["-xOf", tarball, "package/package.json"], {
+        encoding: "utf8",
+      }),
+    );
 
     assert.ok(listing.includes("package/dist/index.js"));
     assert.ok(listing.includes("package/dist/index.cjs"));
@@ -42,10 +46,18 @@ test("npm pack exports the dist files that are actually packed", () => {
     for (const target of exported) {
       assert.match(String(target), /^\.\/dist\//);
       const packedPath = `package/${String(target).replace(/^\.\//, "")}`;
-      assert.ok(listing.includes(packedPath), `${target} is missing from the tarball`);
+      assert.ok(
+        listing.includes(packedPath),
+        `${target} is missing from the tarball`,
+      );
     }
     assert.equal(manifest.exports["."].import.includes("/src/"), false);
-    assert.equal(readFileSync(join(root, "package.json"), "utf8").includes("./src/index.ts"), false);
+    assert.equal(
+      readFileSync(join(root, "package.json"), "utf8").includes(
+        "./src/index.ts",
+      ),
+      false,
+    );
   } finally {
     rmSync(dest, { recursive: true, force: true });
   }

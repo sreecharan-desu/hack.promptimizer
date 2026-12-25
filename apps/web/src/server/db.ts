@@ -6,7 +6,11 @@ let ready: Promise<void> | null = null;
 const SCHEMA_VERSION = "schema_v6_usage_detail";
 
 export function authConfigured() {
-  return Boolean(process.env.DATABASE_URL && process.env.AUTH_SECRET && process.env.ENCRYPTION_KEY);
+  return Boolean(
+    process.env.DATABASE_URL &&
+      process.env.AUTH_SECRET &&
+      process.env.ENCRYPTION_KEY,
+  );
 }
 
 export function getSql() {
@@ -16,7 +20,10 @@ export function getSql() {
   if (!sql) {
     const url = process.env.DATABASE_URL;
     sql = postgres(url, {
-      ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require",
+      ssl:
+        url.includes("localhost") || url.includes("127.0.0.1")
+          ? false
+          : "require",
       max: 1,
       idle_timeout: 20,
       connect_timeout: 10,
@@ -146,7 +153,10 @@ CREATE INDEX IF NOT EXISTS routing_events_user_idx ON routing_events(user_id, cr
 `;
 
 export function googleAuthConfigured() {
-  return Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim());
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() &&
+      process.env.GOOGLE_CLIENT_SECRET?.trim(),
+  );
 }
 
 export async function ensureSchema() {
@@ -154,7 +164,8 @@ export async function ensureSchema() {
     ready = (async () => {
       const db = getSql();
       try {
-        const rows = await db`SELECT 1 FROM schema_flags WHERE key = ${SCHEMA_VERSION} LIMIT 1`;
+        const rows =
+          await db`SELECT 1 FROM schema_flags WHERE key = ${SCHEMA_VERSION} LIMIT 1`;
         if (rows.length) return;
       } catch {
         /* schema_flags may not exist yet */

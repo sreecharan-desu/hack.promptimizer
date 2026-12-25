@@ -91,8 +91,7 @@ class QualityAwareRouter:
             estimated_cost = 0.0
             if model.pricing and model.pricing.prompt and model.pricing.completion:
                 estimated_cost = float(
-                    model.pricing.prompt.usd_per_token
-                    + model.pricing.completion.usd_per_token
+                    model.pricing.prompt.usd_per_token + model.pricing.completion.usd_per_token
                 )
             out.append(RoutingCandidate(model, capability, quality, estimated_cost))
         return out
@@ -104,7 +103,8 @@ class QualityAwareRouter:
         task_type: str | None = None,
     ) -> RoutingCandidate:
         candidates = [
-            c for c in self.candidates(models, requirements, task_type)
+            c
+            for c in self.candidates(models, requirements, task_type)
             if c.estimated_quality >= self.minimum_quality
         ]
         if not candidates:

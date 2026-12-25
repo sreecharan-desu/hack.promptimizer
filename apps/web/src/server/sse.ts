@@ -35,7 +35,10 @@ export function ssePad(): string {
   return sseComment(" ".repeat(2048));
 }
 
-export function sseResponse(stream: ReadableStream<Uint8Array>, init?: ResponseInit): Response {
+export function sseResponse(
+  stream: ReadableStream<Uint8Array>,
+  init?: ResponseInit,
+): Response {
   const headers = new Headers(SSE_HEADERS);
   if (init?.headers) {
     const extra = new Headers(init.headers);
@@ -67,7 +70,8 @@ export function createSseStream(
         controller.enqueue(encoder.encode(ssePad()));
         await run(emit, encoder);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "stream failed";
+        const message =
+          error instanceof Error ? error.message : "stream failed";
         emit({ error: { message, type: "server_error" } });
       } finally {
         try {

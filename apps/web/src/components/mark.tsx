@@ -30,7 +30,12 @@ export function MarkArtwork() {
         strokeWidth={MARK_STROKE}
         strokeLinecap="round"
       />
-      <circle cx={MARK_START.cx} cy={MARK_START.cy} r={MARK_DOT} fill={MARK_INK} />
+      <circle
+        cx={MARK_START.cx}
+        cy={MARK_START.cy}
+        r={MARK_DOT}
+        fill={MARK_INK}
+      />
       <circle cx={MARK_END.cx} cy={MARK_END.cy} r={MARK_DOT} fill={MARK_GOLD} />
     </>
   );
