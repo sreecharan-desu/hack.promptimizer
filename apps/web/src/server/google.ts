@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { isParkedPublicHost } from "@/lib/site";
 import { googleAuthConfigured } from "./db";
 
 export const OAUTH_COOKIE = "pmz_oauth";
@@ -7,12 +8,19 @@ export const OAUTH_COOKIE = "pmz_oauth";
 export function siteOrigin(_request?: NextRequest) {
   const configured =
     process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.WEB_ORIGIN?.trim();
-  if (configured) return configured.replace(/\/$/, "");
+  if (configured && !isParkedPublicHost(configured)) {
+    return configured.replace(/\/$/, "");
+  }
 
   const vercel =
     process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-  if (vercel)
-    return `https://${vercel.replace(/^https?:\/\//, "")}`.replace(/\/$/, "");
+  if (vercel) {
+    const origin = `https://${vercel.replace(/^https?:\/\//, "")}`.replace(
+      /\/$/,
+      "",
+    );
+    if (!isParkedPublicHost(origin)) return origin;
+  }
   if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
   return "https://promptimizer.sreecharandesu.in";
 }

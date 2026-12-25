@@ -13,7 +13,7 @@ The production runtime is the Next.js app in `apps/web`. It serves the marketing
 | [https://promptimizer.site](https://promptimizer.site) | Same parked lander |
 | [https://promptimizer.vercel.app](https://promptimizer.vercel.app) | Unrelated third-party prompt manager. Do not use it |
 
-GitHub reports the Vercel project as `sreecharan-desus-projects/hackathon`. That is the project that should serve this app. Attach `www.promptimizer.site` and `promptimizer.site` to that project, then point DNS at Vercel. Until that happens, share the live app URL above.
+The Vercel project is `sreecharan-desus-projects/hackathon`. `www.promptimizer.site` and `promptimizer.site` are already attached to that project, but their DNS still points at the Namecheap parking host. Until DNS is updated, share [https://promptimizer.sreecharandesu.in](https://promptimizer.sreecharandesu.in).
 
 `https://promptimizer.vercel.app` is a different Vercel project and an unrelated product. Its HTML still contains the comment `asdf change - your theme above`. Do not point this repository at that project, and do not treat that URL as this console.
 
@@ -23,18 +23,18 @@ On the currently deployed production build, `/console` on the live app redirects
 
 Use one package manager: npm. `package-lock.json` is the lockfile.
 
-Recommended Root Directory: `apps/web`, with **Include source files outside of the Root Directory** enabled.
+The `hackathon` project currently builds from the repository root. The Next.js app lives in `apps/web`, so the root `vercel.json` sets `outputDirectory` to `apps/web/.next`. Without that setting, Vercel looks for `.next` at the repository root and the deploy fails.
 
 | Setting | Value |
 | --- | --- |
 | Framework | Next.js |
-| Root Directory | `apps/web` (or the repository root) |
-| Install Command | Root Directory `apps/web`: `cd ../.. && npm ci`. Repository root: `npm ci` |
-| Build Command | Root Directory `apps/web`: `npm run build --workspace=promptimizer && npm run build`. Repository root: `npm run build --workspace=promptimizer && npm run build --workspace=@promptimizer/web` |
-| Output | Next.js default. Do not set `outputDirectory` |
-| Node.js | 22.x |
+| Root Directory | repository root (current project setting). `apps/web` also works if **Include source files outside of the Root Directory** is enabled |
+| Install Command | Repository root: `npm ci`. Root Directory `apps/web`: `cd ../.. && npm ci` |
+| Build Command | Repository root: `npm run build --workspace=promptimizer && npm run build --workspace=@promptimizer/web`. Root Directory `apps/web`: `npm run build --workspace=promptimizer && npm run build` |
+| Output Directory | `apps/web/.next` when Root Directory is the repository root |
+| Node.js | 22.x or newer |
 
-`apps/web/vercel.json` and the repository `vercel.json` match those commands.
+The verified production URL is [https://promptimizer.sreecharandesu.in](https://promptimizer.sreecharandesu.in).
 
 ## Environment variables
 
@@ -53,7 +53,7 @@ Required for email signup and password reset:
 
 Optional:
 
-- `NEXT_PUBLIC_SITE_URL` — public app origin. Set this to `https://www.promptimizer.site` after that domain is attached. Until then the app falls back to the Vercel production URL, or to `https://promptimizer.sreecharandesu.in` if that URL is unavailable.
+- `NEXT_PUBLIC_SITE_URL` — public app origin. Use `https://promptimizer.sreecharandesu.in` until `www.promptimizer.site` serves this app. A parked `promptimizer.site` value is ignored.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
 - `QDRANT_URL`, `QDRANT_API_KEY`, `NVIDIA_API_KEY` for semantic cache
@@ -69,7 +69,6 @@ Demo connect does not require a provider key. Connecting a real provider still r
 
 ## After the domain is attached
 
-1. Add `www.promptimizer.site` and `promptimizer.site` to the `hackathon` Vercel project.
-2. Point those DNS records at Vercel, not the Namecheap parking host.
-3. Set `NEXT_PUBLIC_SITE_URL=https://www.promptimizer.site`.
-4. Confirm `/`, `/console`, and `/api/v1/providers` on that host return this app.
+1. Point `www.promptimizer.site` and `promptimizer.site` DNS at Vercel, not the Namecheap parking host.
+2. Set `NEXT_PUBLIC_SITE_URL=https://www.promptimizer.site`.
+3. Confirm `/`, `/console`, and `/api/v1/providers` on that host return this app.

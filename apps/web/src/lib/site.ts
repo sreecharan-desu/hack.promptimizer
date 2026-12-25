@@ -16,17 +16,30 @@ function hostFromUrl(value: string) {
   }
 }
 
+/** Parked Namecheap hosts must not be treated as the live app origin. */
+export function isParkedPublicHost(value: string) {
+  const host = hostFromUrl(value).replace(/^www\./, "").toLowerCase();
+  return host === "promptimizer.site";
+}
+
+function usableOrigin(value: string | undefined) {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  const origin = trimmed.startsWith("http")
+    ? stripSlash(trimmed)
+    : `https://${stripSlash(trimmed)}`;
+  return isParkedPublicHost(origin) ? null : origin;
+}
+
 /** App origin used for canonical URLs, docs redirects, and API examples. */
 export function resolvePublicSiteUrl() {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) return stripSlash(configured);
+  const configured = usableOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+  if (configured) return configured;
   if (typeof window === "undefined") {
-    const vercel =
-      process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
-      process.env.VERCEL_URL?.trim();
-    if (vercel) {
-      return `https://${vercel.replace(/^https?:\/\//, "")}`.replace(/\/$/, "");
-    }
+    const vercel = usableOrigin(
+      process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL,
+    );
+    if (vercel) return vercel;
     if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
   }
   return LIVE_APP_URL;

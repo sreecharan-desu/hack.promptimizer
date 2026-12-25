@@ -2,9 +2,11 @@
 
 Promptimizer is an OpenAI-compatible router. You bring a provider key. For each chat request it classifies the work, picks a cheaper adequate model, checks the answer, and can reuse a cached result.
 
-Live app: [promptimizer.sreecharandesu.in](https://promptimizer.sreecharandesu.in) · Docs: [docs.promptimizer.site](https://docs.promptimizer.site)
+Production: [https://promptimizer.sreecharandesu.in](https://promptimizer.sreecharandesu.in)
 
-The intended public domain is `www.promptimizer.site`. That hostname currently serves a parked lander, not this app. See [docs/DEPLOY.md](docs/DEPLOY.md) for the Vercel project, domains, and environment variables.
+Docs: [https://docs.promptimizer.site](https://docs.promptimizer.site)
+
+`www.promptimizer.site` is a parked lander, not this app. `promptimizer.vercel.app` is an unrelated site. See [docs/DEPLOY.md](docs/DEPLOY.md) for the Vercel project, domains, and environment variables.
 
 ## Run
 
