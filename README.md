@@ -1,5 +1,7 @@
 # promptimizer
 
+This is a college project: an OpenAI-compatible LLM router. You bring your own provider key.
+
 [![ci](https://github.com/sreecharan-desu/promptimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/sreecharan-desu/promptimizer/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/promptimizer.svg?color=cb3837)](https://www.npmjs.com/package/promptimizer)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
