@@ -21,12 +21,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sreecharan-desu/promptimizer.git",
+    "url": "git+https://github.com/sreecharan-desu/hack.promptimizer.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://www.promptimizer.site",
+  "homepage": "https://promptimizer.sreecharandesu.in",
   "bugs": {
-    "url": "https://github.com/sreecharan-desu/promptimizer/issues"
+    "url": "https://github.com/sreecharan-desu/hack.promptimizer/issues"
   },
   "keywords": [
     "promptimizer",

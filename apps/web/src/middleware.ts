@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DOCS_HOST, DOCS_MIRROR_HOST, SITE_HOST, SITE_URL } from "@/lib/site";
+import {
+  DOCS_HOST,
+  DOCS_MIRROR_HOST,
+  INTENDED_SITE_HOST,
+  LIVE_APP_HOST,
+  SITE_HOST,
+} from "@/lib/site";
 
 function hostname(request: NextRequest) {
   return (
@@ -17,15 +23,19 @@ function isDocsHost(host: string) {
   return (
     host === DOCS_HOST ||
     host === DOCS_MIRROR_HOST ||
-    host === `docs.${SITE_HOST.replace(/^www\./, "")}`
+    host === `docs.${INTENDED_SITE_HOST.replace(/^www\./, "")}`
   );
 }
 
 function isMainHost(host: string) {
   const apex = SITE_HOST.replace(/^www\./, "");
+  const intendedApex = INTENDED_SITE_HOST.replace(/^www\./, "");
   return (
     host === SITE_HOST ||
     host === apex ||
+    host === INTENDED_SITE_HOST ||
+    host === intendedApex ||
+    host === LIVE_APP_HOST ||
     host.endsWith(".vercel.app") ||
     host === "localhost" ||
     host.startsWith("127.0.0.1")
@@ -44,26 +54,8 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(url, 308);
     }
 
-    // App lives on the main site (/api redirects are in vercel.json)
-    if (
-      pathname === "/login" ||
-      pathname === "/signup" ||
-      pathname === "/console" ||
-      pathname.startsWith("/console/") ||
-      pathname === "/portal" ||
-      pathname.startsWith("/portal/") ||
-      pathname === "/account" ||
-      pathname.startsWith("/account/") ||
-      pathname === "/verify" ||
-      pathname.startsWith("/forgot-password") ||
-      pathname.startsWith("/reset-password")
-    ) {
-      return NextResponse.redirect(
-        new URL(`${SITE_URL}${pathname}${search}`),
-        308,
-      );
-    }
-
+    // Keep console, auth, and account routes on this host. The public
+    // marketing domain may be unattached, so do not redirect those paths.
     return NextResponse.next();
   }
 
@@ -91,7 +83,7 @@ export const config = {
     "/docs",
     "/docs/:path*",
     // Intentionally omit /api — middleware matching API routes can buffer SSE
-    // so Chrome DevTools EventStream stays empty. Docs /api redirects live in vercel.json.
+    // so Chrome DevTools EventStream stays empty.
     "/login",
     "/signup",
     "/console",

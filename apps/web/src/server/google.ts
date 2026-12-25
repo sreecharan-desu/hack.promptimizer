@@ -14,7 +14,7 @@ export function siteOrigin(_request?: NextRequest) {
   if (vercel)
     return `https://${vercel.replace(/^https?:\/\//, "")}`.replace(/\/$/, "");
   if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
-  return "https://www.promptimizer.site";
+  return "https://promptimizer.sreecharandesu.in";
 }
 
 /** Prefer exact env URI so Google Console and token exchange always match. */

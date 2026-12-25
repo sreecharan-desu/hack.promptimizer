@@ -1,16 +1,50 @@
-/** Canonical public site URL (no trailing slash). */
-export const SITE_HOST = "www.promptimizer.site";
-export const SITE_URL = `https://${SITE_HOST}`;
+/** Canonical public hosts. Override the app origin with NEXT_PUBLIC_SITE_URL. */
+export const INTENDED_SITE_HOST = "www.promptimizer.site";
+/** Host that currently serves the Next.js app while the public domain is unattached. */
+export const LIVE_APP_HOST = "promptimizer.sreecharandesu.in";
+export const LIVE_APP_URL = `https://${LIVE_APP_HOST}`;
+
+function stripSlash(value: string) {
+  return value.replace(/\/$/, "");
+}
+
+function hostFromUrl(value: string) {
+  try {
+    return new URL(value).host;
+  } catch {
+    return value.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  }
+}
+
+/** App origin used for canonical URLs, docs redirects, and API examples. */
+export function resolvePublicSiteUrl() {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return stripSlash(configured);
+  if (typeof window === "undefined") {
+    const vercel =
+      process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
+      process.env.VERCEL_URL?.trim();
+    if (vercel) {
+      return `https://${vercel.replace(/^https?:\/\//, "")}`.replace(/\/$/, "");
+    }
+    if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
+  }
+  return LIVE_APP_URL;
+}
+
+export const SITE_URL = resolvePublicSiteUrl();
+export const SITE_HOST = hostFromUrl(SITE_URL);
 export const DOCS_HOST = "docs.promptimizer.site";
-/** mirror docs host on sreecharandesu.in (serves the same docs). */
+/** Mirror docs host on sreecharandesu.in (serves the same docs). */
 export const DOCS_MIRROR_HOST = "docs-promptimizer.sreecharandesu.in";
 export const DOCS_URL = `https://${DOCS_HOST}`;
 export const DOCS_HOME = `${DOCS_URL}/docs`;
 export const API_URL = `${SITE_URL}/api`;
 export const DEFAULT_GATEWAY_URL = API_URL;
-export const GITHUB_URL = "https://github.com/sreecharan-desu/promptimizer";
+export const GITHUB_URL =
+  "https://github.com/sreecharan-desu/hack.promptimizer";
 
 export const SITE_NAME = "Promptimizer";
 export const SITE_TAGLINE = "Quality-aware LLM cost optimizer";
 export const SITE_DESCRIPTION =
-  "BYOK OpenAI-compatible LLM router with difficulty classification, multi-tier routing, prompt caching, and a quality gate — cut cost without silently degrading hard answers.";
+  "OpenAI-compatible router: classify each request, send it to a cheaper adequate model, cache repeated context, and escalate when quality slips.";

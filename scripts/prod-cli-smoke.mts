@@ -1,5 +1,5 @@
 /**
- * Prod smoke for promptimizer CLI against https://www.promptimizer.site
+ * Prod smoke for promptimizer CLI against https://promptimizer.sreecharandesu.in
  * Creates a temp verified user + pmz key, exercises CLI commands in an isolated HOME.
  *
  * Usage: node --import tsx scripts/prod-cli-smoke.mts
@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import postgres from "postgres";
 
-const BASE = process.env.SMOKE_BASE_URL || "https://www.promptimizer.site";
+const BASE = process.env.SMOKE_BASE_URL || "https://promptimizer.sreecharandesu.in";
 const ROOT = resolve(import.meta.dirname, "..");
 const CLI = resolve(ROOT, "packages/cli/bin/promptimizer.mjs");
 

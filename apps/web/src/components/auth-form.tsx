@@ -96,14 +96,14 @@ export function AuthForm({
       title={mode === "signup" ? "Create an account" : "Sign in"}
       dek={
         mode === "signup"
-          ? "Then open the console and mint an API key."
-          : "Access the console, keys, and savings."
+          ? "Then open the console, connect a provider or start the demo, and create an API key."
+          : "Open the console, API keys, and savings."
       }
     >
       {!configured ? (
         <p className="rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3 text-sm text-secondary">
-          Accounts need DATABASE_URL, AUTH_SECRET, and ENCRYPTION_KEY in the
-          environment.
+          Accounts are unavailable on this deployment. You can still open the
+          console and try the demo fleet.
         </p>
       ) : (
         <div className="space-y-4">
@@ -121,8 +121,9 @@ export function AuthForm({
           </div>
           {emailSignupBlocked ? (
             <p className="rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3 text-sm text-secondary">
-              Email signup needs GOOGLE_MAIL_USER and GOOGLE_MAIL_PASSWORD so we
-              can send a verification link.
+              Email signup is unavailable until outbound mail is configured.
+              Use Google sign-in if it is enabled, or try the demo from the
+              console.
             </p>
           ) : (
             <form onSubmit={submit} className="space-y-4">

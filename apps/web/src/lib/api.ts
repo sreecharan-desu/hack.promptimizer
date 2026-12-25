@@ -158,7 +158,7 @@ export type BenchmarkResult = {
 
 export const api = {
   connect: (body: {
-    mode?: "byok";
+    mode?: "byok" | "demo";
     label?: string;
     provider?: string;
     base_url?: string;

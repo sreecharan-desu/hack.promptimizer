@@ -9,7 +9,7 @@
 ## Reporting a vulnerability
 
 Please do not open a public issue for security problems. Report them privately with
-[GitHub's private vulnerability reporting](https://github.com/sreecharan-desu/promptimizer/security/advisories/new).
+[GitHub's private vulnerability reporting](https://github.com/sreecharan-desu/hack.promptimizer/security/advisories/new).
 
 Include the affected component (web gateway, FastAPI twin, SDK, or CLI), steps to reproduce, and the impact you see. You should get a reply within a week, and we will keep you posted while a fix is prepared.
 

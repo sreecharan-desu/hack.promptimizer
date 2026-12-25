@@ -17,7 +17,7 @@ const DEFAULT_URL =
   process.env.PROMPTIMIZER_URL ||
   (process.env.NEXT_PUBLIC_SITE_URL
     ? `${String(process.env.NEXT_PUBLIC_SITE_URL).replace(/\/$/, "")}/api`
-    : "https://www.promptimizer.site/api");
+    : "https://promptimizer.sreecharandesu.in/api");
 const CONFIG_PATH = join(homedir(), ".promptimizer", "config.json");
 
 const ANSI = {

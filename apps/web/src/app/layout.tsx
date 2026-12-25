@@ -8,7 +8,7 @@ import {
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TAGLINE,
-  SITE_URL,
+  resolvePublicSiteUrl,
 } from "@/lib/site";
 import "./tailwind.generated.css";
 
@@ -45,19 +45,7 @@ const mono = localFont({
   display: "swap",
 });
 
-function resolveSiteUrl() {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) return configured.replace(/\/$/, "");
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.replace(/^https?:\/\//, "")}`;
-  }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL.replace(/^https?:\/\//, "")}`;
-  }
-  return SITE_URL;
-}
-
-const siteUrl = resolveSiteUrl();
+const siteUrl = resolvePublicSiteUrl();
 const description = SITE_DESCRIPTION;
 
 export const metadata: Metadata = {

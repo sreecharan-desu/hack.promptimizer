@@ -31,6 +31,7 @@ import {
 import { BENCHMARK } from "@/server/data";
 import { clientIp, rateLimit } from "@/server/rate-limit";
 import { sseResponse } from "@/server/sse";
+import { isDemoProvider } from "@/server/demo-provider";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,19 +60,14 @@ function connectPayload(body: {
   base_url?: string;
   api_key?: string;
 }) {
-  if (
-    body.mode === "mock" ||
-    body.provider === "simulator" ||
-    body.provider === "mock"
-  ) {
-    throw Object.assign(
-      new Error(
-        "Simulator mode was removed. Connect a real OpenAI-compatible provider.",
-      ),
-      {
-        status: 400,
-      },
-    );
+  if (isDemoProvider(body)) {
+    return {
+      mode: "byok" as const,
+      label: body.label || "Demo",
+      base_url: "https://demo.promptimizer.invalid/v1",
+      api_key: "demo-mode",
+      provider: "demo",
+    };
   }
   const { baseURL, provider } = resolveBaseURL({
     provider: body.provider,
@@ -206,7 +202,9 @@ async function handle(request: NextRequest, path: string[]) {
       // x-promptimizer-session: acct_<userId> is not proof of that account.
       const ownerId = user?.id ?? null;
       const allowAnon = (process.env.ALLOW_ANON_CONNECT ?? "").trim() === "1";
-      if (!ownerId && !allowAnon) {
+      const demoConnect = isDemoProvider(body);
+      // Demo mode stays available without a provider key or a signed-in session.
+      if (!ownerId && !allowAnon && !demoConnect) {
         return NextResponse.json(
           {
             detail:

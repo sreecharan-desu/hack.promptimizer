@@ -85,6 +85,7 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
   const [escalation, setEscalation] = useState<string | null>(null);
   const [bench, setBench] = useState<Bench | null>(null);
   const [benchCachedAt, setBenchCachedAt] = useState<number | null>(null);
+  const [booting, setBooting] = useState(true);
 
   const host = HOSTS.find((h) => h.id === hostId) ?? HOSTS[0];
   const hosts = useMemo(() => {
@@ -166,7 +167,8 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
       })
       .catch(() => {
         if (readSessionId()) clearSessionId();
-      });
+      })
+      .finally(() => setBooting(false));
   }, [initialTab]);
 
   useEffect(() => {
@@ -181,6 +183,38 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
       benchAt: benchCachedAt,
     });
   }, [session, bench, completion, prompt, tab, benchCachedAt]);
+
+  async function connectDemo() {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await api.connect({
+        mode: "demo",
+        provider: "demo",
+        label: "Demo",
+      });
+      writeSessionId(next.session_id);
+      setSession(next);
+      setCompletion(null);
+      setBench(null);
+      setBenchCachedAt(null);
+      setTab("play");
+      clearConsoleCache();
+      writeConsoleCache({
+        fleetKey: fleetKey(next),
+        sessionId: next.session_id,
+        bench: null,
+        completion: null,
+        prompt,
+        tab: "play",
+        benchAt: null,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start the demo");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function connectKey() {
     setBusy(true);
@@ -317,7 +351,7 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
   const hasFleet = Boolean(session?.models?.length);
   const tabMeta = hasFleet
     ? `${session!.label} · ${session!.models.length} models`
-    : "Connect an OpenAI-compatible host to begin.";
+    : "Connect a provider, or start the demo fleet.";
   const tabLabel = TABS.find(([id]) => id === tab)?.[1] ?? "Console";
 
   return (
@@ -363,6 +397,10 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
           </p>
         ) : null}
 
+        {booting ? (
+          <p className="mb-4 text-sm text-secondary">Loading the console…</p>
+        ) : null}
+
         <div key={tab} className="console-rise console-rise-delay">
           {tab === "connect" ? (
             <ConnectPane
@@ -386,6 +424,7 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
               onBaseUrl={setBaseUrl}
               onKey={setApiKey}
               onFetch={connectKey}
+              onDemo={connectDemo}
               onDisconnect={disconnectHost}
             />
           ) : null}
@@ -394,7 +433,11 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
             hasFleet ? (
               <FleetPane session={session!} onDisconnect={disconnectHost} />
             ) : (
-              <NeedSession onConnect={() => setTab("connect")} />
+              <NeedSession
+                onConnect={() => setTab("connect")}
+                onDemo={connectDemo}
+                busy={busy}
+              />
             )
           ) : null}
 
@@ -412,7 +455,11 @@ export function ConsoleApp({ initialTab }: { initialTab?: string }) {
                 onSend={send}
               />
             ) : (
-              <NeedSession onConnect={() => setTab("connect")} />
+              <NeedSession
+                onConnect={() => setTab("connect")}
+                onDemo={connectDemo}
+                busy={busy}
+              />
             )
           ) : null}
         </div>
@@ -718,6 +765,7 @@ function ConnectPane({
   onBaseUrl,
   onKey,
   onFetch,
+  onDemo,
   onDisconnect,
 }: {
   busy: boolean;
@@ -733,6 +781,7 @@ function ConnectPane({
   onBaseUrl: (v: string) => void;
   onKey: (v: string) => void;
   onFetch: () => void;
+  onDemo: () => void;
   onDisconnect: (providerId: string) => void;
 }) {
   const customConnections = useMemo(() => {
@@ -803,8 +852,7 @@ function ConnectPane({
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-secondary">
               Pick a provider, paste its key, and fetch models. Connected hosts
-              stay in the fleet — add more anytime; routing chooses across all
-              of them.
+              stay in the fleet. You can also start the demo without a key.
             </p>
             {fleetSummary ? (
               <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-primary/[0.05] px-3 py-1 text-[13px] font-medium text-primary">
@@ -1128,6 +1176,14 @@ function ConnectPane({
               ) : (
                 "Fetch models"
               )}
+            </button>
+            <button
+              type="button"
+              onClick={onDemo}
+              disabled={busy}
+              className="inline-flex h-11 items-center justify-center rounded-full border border-primary/12 text-sm font-medium text-primary transition-colors hover:bg-primary/[0.04] disabled:opacity-50"
+            >
+              Try the demo fleet
             </button>
             {connected ? (
               <button
@@ -1953,7 +2009,15 @@ function PlayPane({
   );
 }
 
-function NeedSession({ onConnect }: { onConnect: () => void }) {
+function NeedSession({
+  onConnect,
+  onDemo,
+  busy,
+}: {
+  onConnect: () => void;
+  onDemo: () => void;
+  busy: boolean;
+}) {
   return (
     <div className="overflow-hidden rounded-2xl border border-primary/[0.08] bg-card/55 shadow-[var(--shadow-soft)] backdrop-blur-xl">
       <div className="grid gap-0 lg:grid-cols-2">
@@ -1962,8 +2026,8 @@ function NeedSession({ onConnect }: { onConnect: () => void }) {
             No fleet yet
           </h2>
           <p className="mt-3 max-w-md text-secondary">
-            Connect an OpenAI-compatible provider key to discover models and
-            start routing.
+            Connect an OpenAI-compatible provider key, or start the demo fleet
+            to walk through routing without a hosted model.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button
@@ -1972,6 +2036,14 @@ function NeedSession({ onConnect }: { onConnect: () => void }) {
               className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-background"
             >
               Connect a host
+            </button>
+            <button
+              type="button"
+              onClick={onDemo}
+              disabled={busy}
+              className="inline-flex h-11 items-center rounded-full border border-primary/12 px-5 text-sm font-medium text-primary disabled:opacity-50"
+            >
+              Try the demo
             </button>
           </div>
         </div>

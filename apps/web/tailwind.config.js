@@ -3,7 +3,6 @@ module.exports = {
   darkMode: ["class"],
   content: [
     __dirname + "/src/**/*.{ts,tsx}",
-    "/Users/sreecharandesu/Projects/hackathon/apps/web/src/**/*.{ts,tsx}",
   ],
   theme: {
     extend: {

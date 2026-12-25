@@ -5,9 +5,10 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useAuthMe } from "@/lib/auth-me";
 
-export function UnizHero() {
+export function HomeHero() {
   const me = useAuthMe();
   const isLoggedIn = Boolean(me?.user);
+  const accountsReady = me?.configured !== false;
 
   return (
     <section className="relative -mt-16 overflow-hidden">
@@ -20,7 +21,6 @@ export function UnizHero() {
           sizes="100vw"
           className="object-cover object-center"
         />
-        {/* Soft read wash — image already carries the mint paths */}
         <div className="absolute inset-0 bg-slate-950/25 sm:bg-slate-950/20" />
         <div className="absolute inset-0 bg-gradient-to-b from-slate-950/55 via-transparent to-slate-950/55" />
         <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[hsl(var(--background))] via-[hsl(var(--background)/0.55)] to-transparent sm:h-44" />
@@ -33,24 +33,37 @@ export function UnizHero() {
         </h1>
 
         <p className="mt-5 max-w-[20rem] text-[15px] leading-relaxed text-white/80 sm:mt-6 sm:max-w-md sm:text-lg sm:leading-8 sm:text-white/84">
-          Route each request to the cheapest model that still gets it right.
+          Send each request to the cheapest model that still answers it well.
         </p>
 
-        <div className="mt-8 flex w-full max-w-[14.5rem] justify-center sm:mt-9 sm:w-auto sm:max-w-none">
+        <div className="mt-8 flex w-full max-w-[18rem] flex-col items-center justify-center gap-3 sm:mt-9 sm:w-auto sm:max-w-none sm:flex-row">
           <Link
-            href={isLoggedIn ? "/console" : "/signup"}
+            href={isLoggedIn || !accountsReady ? "/console" : "/signup"}
             className="group inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-white px-6 text-sm font-semibold text-slate-950 transition-transform duration-150 hover:-translate-y-0.5 sm:h-12 sm:w-auto sm:px-7"
           >
-            <span>{isLoggedIn ? "Open console" : "Start routing"}</span>
+            <span>
+              {isLoggedIn
+                ? "Open console"
+                : accountsReady
+                  ? "Create an account"
+                  : "Open the console"}
+            </span>
             <ChevronRight
               className="size-4 transition-transform duration-150 group-hover:translate-x-0.5"
               strokeWidth={2.25}
             />
           </Link>
+          <Link
+            href="/console?tab=connect"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:h-12"
+          >
+            Try the demo
+          </Link>
         </div>
 
         <p className="mt-8 hidden text-[12px] font-medium tracking-wide text-white/55 sm:block">
-          OpenAI-compatible · Bring your own keys · No routing markup
+          OpenAI-compatible · Bring your own keys · Demo available without a
+          provider key
         </p>
       </div>
     </section>

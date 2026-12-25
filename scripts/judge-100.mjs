@@ -17,7 +17,7 @@ const cfg = JSON.parse(
 );
 const API_KEY = cfg.apiKey;
 const BASE = String(
-  cfg.gatewayURL || "https://www.promptimizer.site/api",
+  cfg.gatewayURL || "https://promptimizer.sreecharandesu.in/api",
 ).replace(/\/$/, "");
 if (!API_KEY?.startsWith("pmz_")) {
   console.error(

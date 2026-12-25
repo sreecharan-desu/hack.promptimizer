@@ -11,8 +11,8 @@ Open an issue with a short description, the command you ran, and what you expect
 Needs Node 22.6+ (see `.nvmrc`) and Python 3.12+ for the FastAPI service.
 
 ```sh
-git clone https://github.com/sreecharan-desu/promptimizer.git
-cd promptimizer
+git clone https://github.com/sreecharan-desu/hack.promptimizer.git
+cd hack.promptimizer
 cp .env.example .env
 npm ci
 cd apps/api && python3 -m venv .venv && .venv/bin/pip install -e ".[dev]" && cd ../..
