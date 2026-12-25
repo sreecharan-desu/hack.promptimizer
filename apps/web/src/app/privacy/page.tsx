@@ -56,10 +56,10 @@ export default function PrivacyPage() {
         </p>
         <h2 className="pt-4 text-xl font-medium text-primary">What we send</h2>
         <p>
-          When you use BYOK, prompts go to the base URL you configured — OpenAI,
-          Groq, Baseten, or any other OpenAI-compatible host. We do not run a
-          local answer simulator; completions always hit your connected
-          providers.
+          When you connect a provider, prompts go to the base URL you
+          configured — OpenAI, Groq, Baseten, or any other OpenAI-compatible
+          host. Demo mode answers stay in process and do not call a hosted
+          model.
         </p>
         <h2 className="pt-4 text-xl font-medium text-primary">Deletion</h2>
         <p>

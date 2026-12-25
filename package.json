@@ -2,7 +2,6 @@
   "name": "promptimizer",
   "private": true,
   "description": "BYOK OpenAI-compatible LLM router with quality-aware model routing and prompt caching.",
-  "packageManager": "pnpm@10.15.1",
   "workspaces": [
     "apps/web",
     "packages/sdk",

@@ -2,7 +2,7 @@ import { CodePanel } from "@/components/code-panel";
 import { HomeBottomCta } from "@/components/home-bottom-cta";
 import { HomeFeatures } from "@/components/home-features";
 import { ProviderIcon } from "@/components/provider-icon";
-import { UnizHero } from "@/components/uniz-hero";
+import { HomeHero } from "@/components/home-hero";
 
 const PROVIDERS = [
   { name: "OpenAI", id: "openai" },
@@ -17,7 +17,7 @@ const PROVIDERS = [
 export default function HomePage() {
   return (
     <>
-      <UnizHero />
+      <HomeHero />
 
       <div className="relative mx-auto max-w-6xl px-4 pb-4 pt-2 sm:px-6 sm:pb-6 sm:pt-2">
         <div
@@ -43,12 +43,12 @@ export default function HomePage() {
         <div className="max-w-2xl">
           <p className="eyebrow">One policy layer</p>
           <h2 className="mt-3 font-display text-[2.1rem] font-semibold leading-[1.12] tracking-[-0.04em] text-primary text-balance sm:text-5xl sm:leading-[1.08]">
-            Smarter routing without a new workflow.
+            One policy in front of every model call.
           </h2>
           <p className="mt-4 max-w-xl text-base leading-7 text-secondary sm:text-lg sm:leading-8">
-            Your application keeps making requests. Promptimizer takes care of
-            the decisions that turn a model fleet into a reliable product
-            surface.
+            Keep the OpenAI-compatible client you already use. Promptimizer
+            classifies the request, picks a model, checks the answer, and
+            records the cost.
           </p>
         </div>
         <div className="mt-9">
@@ -107,8 +107,8 @@ export default function HomePage() {
                 Make every token count.
               </h2>
               <p className="mt-2.5 text-[15px] leading-7 text-background/65 sm:text-base">
-                Connect a provider, create a key, and send your first
-                intelligently-routed request in minutes.
+                Connect a provider key, or start the demo fleet if you only
+                want to see routing without calling a hosted model.
               </p>
             </div>
             <HomeBottomCta />

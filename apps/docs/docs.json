@@ -21,22 +21,22 @@
     "links": [
       {
         "label": "GitHub",
-        "href": "https://github.com/sreecharan-desu/promptimizer"
+        "href": "https://github.com/sreecharan-desu/hack.promptimizer"
       },
       {
         "label": "Sign in",
-        "href": "https://www.promptimizer.site/login"
+        "href": "https://promptimizer.sreecharandesu.in/login"
       }
     ],
     "primary": {
       "type": "button",
       "label": "Get started",
-      "href": "https://www.promptimizer.site/signup"
+      "href": "https://promptimizer.sreecharandesu.in/signup"
     }
   },
   "footer": {
     "socials": {
-      "github": "https://github.com/sreecharan-desu/promptimizer"
+      "github": "https://github.com/sreecharan-desu/hack.promptimizer"
     }
   },
   "fonts": {

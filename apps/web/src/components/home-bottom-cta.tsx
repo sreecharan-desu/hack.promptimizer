@@ -25,6 +25,12 @@ export function HomeBottomCta() {
           Create an account
         </Link>
       )}
+      <Link
+        href="/console?tab=connect"
+        className="inline-flex h-11 items-center rounded-xl border border-white/15 px-5 text-sm font-semibold text-background transition-colors hover:bg-white/10"
+      >
+        Try the demo
+      </Link>
       <a
         href={`${DOCS_URL}/docs/sdk`}
         target="_blank"

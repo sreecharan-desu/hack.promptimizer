@@ -2,7 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 
-const HOST = "https://www.promptimizer.site";
+import { API_URL } from "@/lib/site";
+
+const HOST = API_URL.replace(/\/api$/, "");
 
 const TABS = ["TypeScript", "CLI", "cURL"] as const;
 type Tab = (typeof TABS)[number];

@@ -22,11 +22,11 @@ export function AuthPanel({
               Your routing layer
             </span>
             <h2 className="mt-7 max-w-sm font-display text-4xl font-semibold leading-[1.04] tracking-[-0.05em]">
-              Make model behavior operational.
+              See every routing decision.
             </h2>
             <p className="mt-5 max-w-sm text-sm leading-6 text-white/60">
-              Connect your providers once. Review every routing decision, every
-              quality check, and every dollar of spend.
+              Connect providers once. Review the chosen model, the quality
+              check, and the estimated spend.
             </p>
           </div>
           <div className="relative mt-auto rounded-2xl border border-white/10 bg-white/[0.06] p-4">

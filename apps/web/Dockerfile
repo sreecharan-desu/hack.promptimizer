@@ -1,19 +1,18 @@
 FROM node:22-alpine AS deps
 WORKDIR /repo
-RUN corepack enable
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
+COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/sdk/package.json packages/sdk/package.json
-RUN pnpm install --frozen-lockfile || pnpm install
+COPY packages/cli/package.json packages/cli/package.json
+RUN npm ci
 
 FROM node:22-alpine AS builder
 WORKDIR /repo
-RUN corepack enable
 COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=deps /repo/apps/web/node_modules ./apps/web/node_modules
 COPY --from=deps /repo/packages/sdk/node_modules ./packages/sdk/node_modules
 COPY . .
-RUN pnpm --filter promptimizer build && pnpm --filter @promptimizer/web build
+RUN npm run build --workspace=promptimizer && npm run build --workspace=@promptimizer/web
 
 FROM node:22-alpine AS runner
 WORKDIR /app

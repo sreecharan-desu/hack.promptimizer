@@ -6,7 +6,7 @@ import { clientIp, rateLimit } from "@/server/rate-limit";
 export async function POST(request: Request) {
   if (!authConfigured()) {
     return NextResponse.json(
-      { detail: "Accounts are not configured." },
+      { detail: "Accounts are unavailable on this deployment." },
       { status: 503 },
     );
   }

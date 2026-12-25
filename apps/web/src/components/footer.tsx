@@ -4,7 +4,6 @@ import { Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAuthMe } from "@/lib/auth-me";
 import { DOCS_HOME } from "@/lib/site";
 
 type Theme = "dark" | "light";
@@ -21,8 +20,6 @@ function applyTheme(theme: Theme) {
 
 export function Footer() {
   const pathname = usePathname();
-  const me = useAuthMe();
-  const loggedIn = Boolean(me?.user);
   const compact = pathname.startsWith("/docs");
   const [theme, setTheme] = useState<Theme>("dark");
 
@@ -48,7 +45,7 @@ export function Footer() {
     {
       title: "Product",
       links: [
-        ...(loggedIn ? [{ href: "/console", label: "Console" }] : []),
+        { href: "/console", label: "Console" },
         { href: "/account", label: "API keys" },
         { href: "/portal", label: "Savings" },
       ],
@@ -74,7 +71,7 @@ export function Footer() {
             Promptimizer
           </p>
           <p className="mt-2 max-w-xs text-sm leading-6 text-secondary">
-            The adaptive routing layer for production AI.
+            Route each request to a cheaper model that still holds quality.
           </p>
           <div className="mt-4 flex items-center gap-3">
             <p className="text-xs text-secondary">

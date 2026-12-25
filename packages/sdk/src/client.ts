@@ -19,7 +19,8 @@ export class PromptimizerError extends Error {
 }
 
 export const DEFAULT_GATEWAY = (
-  process.env.PROMPTIMIZER_URL || "https://www.promptimizer.site/api"
+  process.env.PROMPTIMIZER_URL ||
+  "https://promptimizer.sreecharandesu.in/api"
 ).replace(/\/$/, "");
 
 export class Promptimizer {

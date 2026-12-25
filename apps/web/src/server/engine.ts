@@ -51,6 +51,17 @@ import {
   breakEvenEscalationRate,
 } from "./routing-metrics";
 import { fetchWithTimeout } from "./fetch-timeout";
+import {
+  DEMO_API_KEY,
+  DEMO_BASE_URL,
+  DEMO_LABEL,
+  DEMO_MODELS,
+  DEMO_PROVIDER_ID,
+  demoCompletion,
+  demoStream,
+  isDemoConnection,
+  isDemoProvider,
+} from "./demo-provider";
 import { assertPublicProviderUrl, canonicalProviderUrl } from "./provider-url";
 import { rateLimit } from "./rate-limit";
 import { sseComment, sseData, ssePad } from "./sse";
@@ -584,22 +595,36 @@ export async function createByokSession(
   },
   sessionId?: string,
 ) {
-  const base = await assertPublicProviderUrl(input.base_url);
-  const connId = connectionIdFor(base, input.provider);
-  const response = await fetchWithTimeout(`${base}/models`, {
-    headers: { Authorization: `Bearer ${input.api_key}` },
-    redirect: "error",
-  });
-  if (!response.ok) {
-    throw Object.assign(
-      new Error(`Provider rejected the key (${response.status})`),
-      { status: response.status },
-    );
+  const demo = isDemoProvider(input);
+  const base = demo
+    ? DEMO_BASE_URL
+    : await assertPublicProviderUrl(input.base_url);
+  const connId = connectionIdFor(base, demo ? DEMO_PROVIDER_ID : input.provider);
+  let raw: Array<Record<string, unknown>>;
+  if (demo) {
+    raw = DEMO_MODELS;
+    input = {
+      ...input,
+      api_key: DEMO_API_KEY,
+      provider: DEMO_PROVIDER_ID,
+      label: input.label?.trim() || DEMO_LABEL,
+    };
+  } else {
+    const response = await fetchWithTimeout(`${base}/models`, {
+      headers: { Authorization: `Bearer ${input.api_key}` },
+      redirect: "error",
+    });
+    if (!response.ok) {
+      throw Object.assign(
+        new Error(`Provider rejected the key (${response.status})`),
+        { status: response.status },
+      );
+    }
+    const payload = await response.json();
+    raw = (
+      Array.isArray(payload) ? payload : (payload.data ?? [])
+    ) as Array<Record<string, unknown>>;
   }
-  const payload = await response.json();
-  const raw = (
-    Array.isArray(payload) ? payload : (payload.data ?? [])
-  ) as Array<Record<string, unknown>>;
   const hostLabel = input.label?.trim() || input.provider?.trim() || connId;
   const incoming = fleetFrom(raw, connId, hostLabel);
   if (!incoming.length)
@@ -1118,6 +1143,9 @@ async function complete(
       { status: 400 },
     );
   }
+  if (isDemoConnection(conn)) {
+    return demoCompletion(model, messages);
+  }
   const features = modelInfo?.supported_features ?? [];
   if (
     opts?.tools?.length &&
@@ -1282,6 +1310,9 @@ async function* completeStreaming(
       ),
       { status: 400 },
     );
+  }
+  if (isDemoConnection(conn)) {
+    return yield* demoStream(model, messages);
   }
   const providerBase = await assertPublicProviderUrl(conn.base_url);
   const response = await fetchWithTimeout(`${providerBase}/chat/completions`, {

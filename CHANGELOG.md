@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- Demo fleet in the console for deployments without provider keys.
+- `docs/DEPLOY.md` with the Vercel project, hosts, and environment variables.
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and this changelog.
 - `scripts/fake-provider.mjs`, a local OpenAI-compatible provider for development without hosted APIs.
 
@@ -17,4 +19,4 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Security
 - Production provider URL checks still require a public HTTPS host and still block private, loopback, and metadata addresses.
 
-[Unreleased]: https://github.com/sreecharan-desu/promptimizer/compare/main...HEAD
+[Unreleased]: https://github.com/sreecharan-desu/hack.promptimizer/compare/main...HEAD

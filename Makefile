@@ -1,14 +1,14 @@
 .PHONY: dev dev-api dev-web test lint install docker-up docker-down
 
 install:
-	pnpm install
+	npm ci
 	cd apps/api && python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 
 dev-api:
 	cd apps/api && .venv/bin/uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 dev-web:
-	pnpm --filter @promptimizer/web dev
+	npm run dev --workspace=@promptimizer/web
 
 dev:
 	@echo "Start API: make dev-api  |  Start web: make dev-web  |  Or: docker compose up --build"

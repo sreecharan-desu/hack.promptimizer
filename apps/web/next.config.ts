@@ -24,7 +24,8 @@ if (existsSync(envFile)) {
 }
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Standalone is for the Docker image. Vercel supplies its own Next runtime.
+  ...(process.env.VERCEL ? {} : { output: "standalone" as const }),
   // Avoid gzip buffering SSE / streaming API responses in local + some proxies.
   compress: false,
   transpilePackages: ["promptimizer"],

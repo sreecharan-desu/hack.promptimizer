@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import postgres from "postgres";
 
-const BASE = process.env.SMOKE_BASE_URL || "https://www.promptimizer.site";
+const BASE = process.env.SMOKE_BASE_URL || "https://promptimizer.sreecharandesu.in";
 const ROOT = resolve(import.meta.dirname, "..");
 
 function loadEnvFile(path: string) {

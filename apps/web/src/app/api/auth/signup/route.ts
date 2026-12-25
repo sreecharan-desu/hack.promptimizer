@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         detail:
-          "Accounts are not configured. Set DATABASE_URL, AUTH_SECRET, and ENCRYPTION_KEY.",
+          "Accounts are unavailable on this deployment. Open the console to try the demo.",
       },
       { status: 503 },
     );
