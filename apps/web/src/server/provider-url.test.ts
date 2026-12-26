@@ -55,6 +55,38 @@ describe("assertPublicProviderUrl", () => {
     );
   });
 
+  it("blocks IPv4-mapped, unspecified, and link-local IPv6 literals", async () => {
+    env.NODE_ENV = "production";
+    for (const url of [
+      "https://[::ffff:127.0.0.1]/v1",
+      "https://[::ffff:169.254.169.254]/latest",
+      "https://[::ffff:10.0.0.5]/v1",
+      "https://[::]/v1",
+      "https://[::1]/v1",
+      "https://[fe90::1]/v1",
+      "https://[fd00::1]/v1",
+      "https://[64:ff9b::a9fe:a9fe]/v1",
+    ]) {
+      await assert.rejects(
+        () => assertPublicProviderUrl(url),
+        /public https host/,
+        url,
+      );
+    }
+  });
+
+  it("does not treat hostnames starting with fc or fd as private", async () => {
+    env.NODE_ENV = "production";
+    assert.equal(
+      await assertPublicProviderUrl("https://fdroid.org/v1"),
+      "https://fdroid.org/v1",
+    );
+    assert.equal(
+      await assertPublicProviderUrl("https://[2606:4700::1111]/v1"),
+      "https://[2606:4700::1111]/v1",
+    );
+  });
+
   it("connects to a fake provider using the original mixed-case path", async () => {
     const seen: string[] = [];
     (globalThis as any).fetch = async (url: unknown) => {

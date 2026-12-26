@@ -1,5 +1,5 @@
 import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { BlockList, isIP } from "node:net";
 
 /**
  * Canonical form used for connection identity and stored provider URLs.
@@ -46,7 +46,7 @@ export async function assertPublicProviderUrl(raw: string): Promise<string> {
       { status: 400 },
     );
   }
-  if (!devLocal && !isIP(host) && !skipDnsCheck()) {
+  if (!devLocal && !isIP(host.replace(/^\[|\]$/g, "")) && !skipDnsCheck()) {
     let records: Array<{ address: string }>;
     try {
       records = await lookup(host, { all: true, verbatim: true });
@@ -83,35 +83,38 @@ function isBlockedHost(host: string) {
   );
 }
 
-function isPrivateAddress(address: string): boolean {
-  const raw = address.replace(/^\[|\]$/g, "").toLowerCase();
-  if (raw === "::1" || raw === "0:0:0:0:0:0:0:1") return true;
-  if (raw.startsWith("fe80:") || raw.startsWith("fc") || raw.startsWith("fd"))
-    return true;
-  const mapped = raw.startsWith("::ffff:") ? raw.slice("::ffff:".length) : raw;
-  if (/^\d+$/.test(mapped)) {
-    const n = Number(mapped);
-    if (Number.isSafeInteger(n) && n >= 0 && n <= 0xffffffff)
-      return isPrivateV4(n);
-  }
-  const parts = mapped.split(".");
-  if (
-    parts.length !== 4 ||
-    parts.some((part) => !/^\d+$/.test(part) || Number(part) > 255)
-  )
-    return false;
-  const n = parts.reduce((acc, part) => (acc << 8) + Number(part), 0) >>> 0;
-  return isPrivateV4(n);
+// BlockList also applies the IPv4 ranges to IPv4-mapped IPv6 addresses
+// (::ffff:127.0.0.1, which URL parsing rewrites to ::ffff:7f00:1).
+const PRIVATE_RANGES = new BlockList();
+for (const [network, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.168.0.0", 16],
+  ["224.0.0.0", 3],
+] as const) {
+  PRIVATE_RANGES.addSubnet(network, prefix, "ipv4");
+}
+for (const [network, prefix] of [
+  ["::", 128],
+  ["::1", 128],
+  ["64:ff9b::", 96], // NAT64 can reach private IPv4
+  ["2002::", 16], // 6to4 embeds an IPv4 address
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["fec0::", 10],
+  ["ff00::", 8],
+] as const) {
+  PRIVATE_RANGES.addSubnet(network, prefix, "ipv6");
 }
 
-function isPrivateV4(n: number) {
-  const a = (n >>> 24) & 255;
-  const b = (n >>> 16) & 255;
-  if (a === 0 || a === 10 || a === 127) return true;
-  if (a === 169 && b === 254) return true;
-  if (a === 172 && b >= 16 && b <= 31) return true;
-  if (a === 192 && b === 168) return true;
-  if (a === 100 && b >= 64 && b <= 127) return true;
-  if (a >= 224) return true;
-  return false;
+/** False for hostnames: only literal and resolved addresses are range checked. */
+function isPrivateAddress(address: string): boolean {
+  const raw = address.replace(/^\[|\]$/g, "");
+  const family = isIP(raw);
+  if (!family) return false;
+  return PRIVATE_RANGES.check(raw, family === 4 ? "ipv4" : "ipv6");
 }
