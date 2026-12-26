@@ -6,11 +6,7 @@ Production: [https://promptimizer.sreecharandesu.in](https://promptimizer.sreech
 
 Docs: [https://docs.promptimizer.site](https://docs.promptimizer.site)
 
-Preview deployment: [https://hackathon-jeqkf1v4c-sreecharan-desus-projects.vercel.app](https://hackathon-jeqkf1v4c-sreecharan-desus-projects.vercel.app)
-
-Branch preview: [https://hackathon-git-cursor-vercel-re-af58e6-sreecharan-desus-projects.vercel.app](https://hackathon-git-cursor-vercel-re-af58e6-sreecharan-desus-projects.vercel.app)
-
-Preview URLs require Vercel Authentication. See [docs/DEPLOY.md](docs/DEPLOY.md) for the Vercel project, domains, and environment variables.
+See [docs/DEPLOY.md](docs/DEPLOY.md) for the Vercel project, domains, and environment variables.
 
 ## Run
 

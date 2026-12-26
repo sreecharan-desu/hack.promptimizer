@@ -17,7 +17,7 @@ The Vercel project is `sreecharan-desus-projects/hackathon`. `www.promptimizer.s
 
 `https://promptimizer.vercel.app` is a different Vercel project and an unrelated product. Its HTML still contains the comment `asdf change - your theme above`. Do not point this repository at that project, and do not treat that URL as this console.
 
-On the currently deployed production build, `/console` on the live app redirects to login, and `https://docs.promptimizer.site/console` redirects to the parked `www.promptimizer.site` host. After this revision is deployed, `/console` should load the real console, and the docs host should keep `/console` on the same deployment.
+Both `https://promptimizer.sreecharandesu.in` and `https://docs.promptimizer.site` serve `/`, `/console`, and `/api/v1` from this deployment. `/docs` on the app host redirects to the docs site.
 
 ## Project settings
 
