@@ -121,7 +121,12 @@ function EditorBody({
   start?: number;
 }) {
   return (
-    <div className="code-editor-body overflow-x-auto">
+    <div
+      className="code-editor-body overflow-x-auto"
+      role="region"
+      aria-label="Code example"
+      tabIndex={0}
+    >
       <table className="w-full border-collapse font-mono text-[12.5px] leading-[1.7] sm:text-[13px]">
         <tbody>
           {lines.map((line, i) => (
@@ -248,7 +253,7 @@ export function CodePanel() {
               className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 tab === name
                   ? "bg-white/[0.08] text-[#E8E8E8]"
-                  : "text-[#8B8B8B] hover:text-[#D0D0D0]"
+                  : "text-[#A0A0A0] hover:text-[#D0D0D0]"
               }`}
             >
               {name}
@@ -257,7 +262,7 @@ export function CodePanel() {
           <button
             type="button"
             onClick={copy}
-            className="ml-1 rounded-md px-2.5 py-1 text-[11px] font-medium text-[#8B8B8B] transition-colors hover:bg-white/[0.06] hover:text-[#D0D0D0]"
+            className="ml-1 rounded-md px-2.5 py-1 text-[11px] font-medium text-[#A0A0A0] transition-colors hover:bg-white/[0.06] hover:text-[#D0D0D0]"
           >
             {copied ? "Copied" : "Copy"}
           </button>
