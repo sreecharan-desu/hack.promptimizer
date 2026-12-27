@@ -1,6 +1,6 @@
 # promptimizer
 
-OpenAI-compatible TypeScript SDK for [Promptimizer](https://promptimizer.sreecharandesu.in). Route each request to the cheapest adequate model, cache repeated prefixes, and keep a quality gate so savings do not silently degrade hard answers.
+OpenAI-compatible TypeScript SDK for Promptimizer. Route each request to the cheapest adequate model, cache repeated prefixes, and keep a quality gate so savings do not silently degrade hard answers.
 
 ```bash
 npm install promptimizer
