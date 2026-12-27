@@ -100,7 +100,7 @@ export default function HomePage() {
         <div className="relative overflow-hidden rounded-[1.5rem] bg-primary px-6 py-10 text-background shadow-[var(--shadow-soft-lg)] sm:px-10 sm:py-12">
           <div className="relative flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-end">
             <div className="max-w-xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-background/55">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-background/65">
                 Ready when you are
               </p>
               <h2 className="mt-2.5 font-display text-[1.85rem] font-semibold tracking-[-0.035em] sm:text-[2.15rem]">
