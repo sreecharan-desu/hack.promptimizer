@@ -1,7 +1,5 @@
 # Promptimizer
 
-*(Built for a hackathon and not maintained well enough.)*
-
 Promptimizer is an OpenAI-compatible router. You bring a provider key. For each chat request it classifies the work, picks a cheaper adequate model, checks the answer, and can reuse a cached result.
 
 See [docs/DEPLOY.md](docs/DEPLOY.md) for the Vercel project, domains, and environment variables.

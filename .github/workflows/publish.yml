@@ -1,34 +1,57 @@
 name: publish
 
+# Publishes the SDK and CLI to npm. Runs only for version tags (v*) or a manual
+# dispatch, never on ordinary pushes to main.
 on:
   push:
-    branches: [main]
-    paths:
-      - "packages/sdk/**"
-      - "packages/cli/**"
-      - "scripts/publish-npm.mjs"
-      - ".github/workflows/publish.yml"
+    tags: ["v*"]
   workflow_dispatch:
 
 concurrency:
   group: npm-publish
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   npm:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    timeout-minutes: 30
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
           cache: npm
-      - run: npm ci
-      - run: npm test --workspace=promptimizer
-      - run: node scripts/publish-npm.mjs
+
+      - name: Check npm credentials
+        id: auth
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=npm publish skipped::Repository secret NPM_TOKEN is not configured. Add an npm automation token under Settings > Secrets and variables > Actions to enable publishing."
+            exit 0
+          fi
+          if user=$(npm whoami 2>/tmp/whoami.err); then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "Authenticated to npm as $user"
+          else
+            echo "::error title=NPM_TOKEN rejected by npm::NPM_TOKEN is set but npm refused it (invalid, expired or revoked). Create a new automation token on npmjs.com and update the NPM_TOKEN repository secret."
+            cat /tmp/whoami.err
+            exit 1
+          fi
+
+      - if: steps.auth.outputs.publish == 'true'
+        run: npm ci
+      - if: steps.auth.outputs.publish == 'true'
+        run: npm test --workspace=promptimizer
+      - if: steps.auth.outputs.publish == 'true'
+        run: node scripts/publish-npm.mjs
+        env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
