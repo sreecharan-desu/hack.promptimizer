@@ -6,6 +6,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+- Publish workflow runs on `v*` tags or manual dispatch, checks `NPM_TOKEN` with `npm whoami` first, skips with a notice when it is unset, and fails with a clear message when npm rejects it.
+- Updated GitHub Actions to current major versions.
+- Removed the hackathon disclaimer from the README.
+
 ### Added
 - Demo fleet in the console for deployments without provider keys.
 - `docs/DEPLOY.md` with the Vercel project, hosts, and environment variables.
